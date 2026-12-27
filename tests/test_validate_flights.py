@@ -182,16 +182,73 @@ class TestValidateFlights(unittest.TestCase):
             self.assertEqual(main(["--file", str(path)]), 1)
 
     def test_empty_flights_array_fails(self) -> None:
-        path = self._write_fixture("const flights = [];\n")
+        path = self._write_fixture(_render_flights_js([]))
         _, errors = validate_flights_file(path)
         self.assertTrue(any("0 rows" in e for e in errors), msg=errors)
         self.assertEqual(main(["--file", str(path)]), 1)
 
     def test_missing_flights_array_fails(self) -> None:
-        path = self._write_fixture("const EXIT_URL = 'https://example.com';\n")
+        path = self._write_fixture(
+            "const EXIT_URL = 'https://example.com';\nconst SECONDS = 14;\n"
+        )
         _, errors = validate_flights_file(path)
-        self.assertTrue(any("Missing" in e for e in errors), msg=errors)
+        self.assertTrue(
+            any("Missing" in e and "flights" in e for e in errors), msg=errors
+        )
         self.assertEqual(main(["--file", str(path)]), 1)
+
+    def test_missing_seconds_or_exit_url_declaration_fails(self) -> None:
+        base = _render_flights_js(VALID_SIX_ROWS)
+        without_seconds = "\n".join(
+            line for line in base.splitlines() if not line.startswith("const SECONDS")
+        )
+        _, sec_errors = validate_flights_file(self._write_fixture(without_seconds))
+        self.assertTrue(
+            any("Missing" in e and "SECONDS" in e for e in sec_errors),
+            msg=sec_errors,
+        )
+
+        without_exit_url = "\n".join(
+            line for line in base.splitlines() if not line.startswith("const EXIT_URL")
+        )
+        _, url_errors = validate_flights_file(self._write_fixture(without_exit_url))
+        self.assertTrue(
+            any("Missing" in e and "EXIT_URL" in e for e in url_errors),
+            msg=url_errors,
+        )
+
+    def test_invalid_exit_url_scheme_or_host_fails(self) -> None:
+        base = _render_flights_js(VALID_SIX_ROWS)
+        bad_urls = (
+            "http://example.com",
+            "javascript:alert(1)",
+            "data:text/html,hi",
+            "/relative/path",
+            "https://",
+            "https:///no-host",
+            "https://user:pass@example.com",
+            "https://example.com/has space",
+        )
+        for bad_url in bad_urls:
+            content = base.replace("https://github.com/ChiefGyk3D", bad_url)
+            _, errors = validate_flights_file(self._write_fixture(content))
+            self.assertNotEqual(
+                errors,
+                [],
+                msg=f"expected EXIT_URL failure for {bad_url!r}",
+            )
+
+    def test_non_ascii_character_in_field_fails(self) -> None:
+        for bad_text in ("Caf\\u00e9", "Bye\\u2014Now"):
+            content = _render_flights_js(VALID_SIX_ROWS).replace(
+                "'Departed'", f"'{bad_text}'"
+            )
+            path = self._write_fixture(content)
+            _, errors = validate_flights_file(path)
+            self.assertTrue(
+                any("Row 1" in e and "non-ASCII" in e for e in errors),
+                msg=f"bad_text={bad_text}, errors={errors}",
+            )
 
     def test_wrong_field_count_fails(self) -> None:
         rows: list[tuple[object, ...]] = list(VALID_SIX_ROWS)

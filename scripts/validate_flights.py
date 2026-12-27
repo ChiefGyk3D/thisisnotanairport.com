@@ -12,6 +12,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
+from urllib.parse import urlsplit
 
 ROWS_PER_PAGE: Final[int] = 6
 FIELD_SPECS: Final[tuple[tuple[str, int], ...]] = (
@@ -436,8 +437,9 @@ def parse_flights_config(source: str) -> dict[str, object]:
         if pos < total and tokens[pos].kind == "PUNCT" and tokens[pos].value == ";":
             pos += 1
 
-    if "flights" not in declarations:
-        raise FlightsParseError("Missing top-level 'flights' array declaration")
+    for required in ("EXIT_URL", "SECONDS", "flights"):
+        if required not in declarations:
+            raise FlightsParseError(f"Missing top-level '{required}' declaration")
 
     return declarations
 
@@ -478,13 +480,26 @@ def validate_seconds_value(value: object) -> list[str]:
 
 
 def validate_exit_url_value(value: object) -> list[str]:
-    """Validate EXIT_URL when declared in flights.js."""
+    """Validate EXIT_URL as a clean https:// URL with a non-empty host."""
     if not isinstance(value, str):
         return [f"EXIT_URL must be a string, got {type(value).__name__}"]
     if any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
         return [f"EXIT_URL contains control character(s) ({_safe_repr(value)})"]
     if not value.strip():
         return ["EXIT_URL must be non-empty"]
+    if any(ch.isspace() for ch in value):
+        return [f"EXIT_URL must not contain whitespace ({_safe_repr(value)})"]
+    parsed = urlsplit(value)
+    if parsed.scheme != "https":
+        return [f"EXIT_URL must use the https:// scheme ({_safe_repr(value)})"]
+    if not parsed.netloc or not parsed.hostname:
+        return [f"EXIT_URL must include a non-empty host ({_safe_repr(value)})"]
+    if parsed.username is not None or parsed.password is not None:
+        return [f"EXIT_URL must not include credentials ({_safe_repr(value)})"]
+    try:
+        _ = parsed.port
+    except ValueError:
+        return [f"EXIT_URL has an invalid port ({_safe_repr(value)})"]
     return []
 
 
@@ -541,6 +556,11 @@ def validate_flights_data(flights: object) -> list[str]:
                     f"{prefix} field '{field_name}': contains control character(s) "
                     f"({_safe_repr(value)})"
                 )
+            if any(ord(ch) > 0x7E for ch in value):
+                errors.append(
+                    f"{prefix} field '{field_name}': contains non-ASCII character(s) "
+                    f"({_safe_repr(value)})"
+                )
             if not value.strip():
                 errors.append(
                     f"{prefix} field '{field_name}': must be non-empty "
@@ -565,10 +585,8 @@ def validate_flights_file(path: Path) -> tuple[list[list[str]], list[str]]:
         return [], [f"{path}: {exc}"]
 
     errors: list[str] = []
-    if "SECONDS" in config:
-        errors.extend(validate_seconds_value(config["SECONDS"]))
-    if "EXIT_URL" in config:
-        errors.extend(validate_exit_url_value(config["EXIT_URL"]))
+    errors.extend(validate_seconds_value(config["SECONDS"]))
+    errors.extend(validate_exit_url_value(config["EXIT_URL"]))
     parsed = config["flights"]
     errors.extend(validate_flights_data(parsed))
     if errors:
