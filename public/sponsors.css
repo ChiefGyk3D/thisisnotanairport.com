@@ -1,4 +1,4 @@
-.ads-module {
+.poster-module {
   box-sizing: border-box;
   margin: 24px 0 0;
   padding: 18px 20px;
@@ -13,13 +13,13 @@
   overflow-x: clip;
 }
 
-.ads-module *,
-.ads-module *::before,
-.ads-module *::after {
+.poster-module *,
+.poster-module *::before,
+.poster-module *::after {
   box-sizing: border-box;
 }
 
-.ads-header {
+.poster-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -28,7 +28,7 @@
   border-bottom: 1px solid #353535;
 }
 
-.ads-badge {
+.poster-badge {
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
@@ -41,7 +41,7 @@
   white-space: nowrap;
 }
 
-.ads-title {
+.poster-title {
   margin: 0;
   color: #f8f6f1;
   font: 700 22px/1.15 Barlow, "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif;
@@ -49,7 +49,7 @@
   text-transform: uppercase;
 }
 
-.ads-counter {
+.poster-counter {
   margin-left: auto;
   color: #fbb03b;
   font: 700 13px/1.2 ui-monospace, "Liberation Mono", "DejaVu Sans Mono", monospace;
@@ -57,19 +57,19 @@
   white-space: nowrap;
 }
 
-.ads-disclaimer {
+.poster-disclaimer {
   margin: 10px 0 14px;
   color: #d0ccc4;
   font: 400 13px/1.45 Arial, "Liberation Sans", sans-serif;
 }
 
-.ads-stage {
+.poster-stage {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   margin: 0;
 }
 
-.ads-slide {
+.poster-slide {
   grid-area: 1 / 1;
   margin: 0;
   padding: 0;
@@ -83,18 +83,18 @@
   min-width: 0;
 }
 
-.ads-slide.ads-slide--active {
+.poster-slide.poster-slide--active {
   visibility: visible;
   opacity: 1;
   pointer-events: auto;
 }
 
-.ads-stage.ads-stage--wall {
+.poster-stage.poster-stage--wall {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 16px;
 }
 
-.ads-stage.ads-stage--wall .ads-slide {
+.poster-stage.poster-stage--wall .poster-slide {
   grid-area: auto;
   visibility: visible;
   opacity: 1;
@@ -105,7 +105,7 @@
   background: #181818;
 }
 
-.ads-frame {
+.poster-frame {
   width: 100%;
   aspect-ratio: 16 / 9;
   border-radius: 8px;
@@ -114,21 +114,21 @@
   overflow: hidden;
 }
 
-.ads-img {
+.poster-img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
 
-.ads-caption {
+.poster-caption {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
 }
 
-.ads-caption-top {
+.poster-caption-top {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -136,33 +136,33 @@
   gap: 4px 12px;
 }
 
-.ads-sponsor {
+.poster-sponsor {
   margin: 0;
   color: #fbb03b;
   font: 700 20px/1.2 Barlow, "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif;
   letter-spacing: 0.4px;
 }
 
-.ads-meta {
+.poster-meta {
   color: #bdb8ae;
   font: 700 12px/1.3 ui-monospace, "Liberation Mono", "DejaVu Sans Mono", monospace;
   letter-spacing: 1px;
   text-transform: uppercase;
 }
 
-.ads-tagline {
+.poster-tagline {
   margin: 0;
   color: #f8f6f1;
   font: 700 15px/1.4 Arial, "Liberation Sans", sans-serif;
 }
 
-.ads-copy {
+.poster-copy {
   margin: 0;
   color: #d4d0c8;
   font: 400 14px/1.45 Arial, "Liberation Sans", sans-serif;
 }
 
-.ads-controls {
+.poster-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -173,14 +173,14 @@
   border-top: 1px solid #353535;
 }
 
-.ads-nav-group {
+.poster-nav-group {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 
-.ads-btn {
+.poster-btn {
   appearance: none;
   cursor: pointer;
   display: inline-flex;
@@ -199,31 +199,31 @@
   white-space: nowrap;
 }
 
-.ads-btn:hover {
+.poster-btn:hover {
   border-color: #fbb03b;
   color: #fbb03b;
 }
 
-.ads-btn[aria-pressed="true"] {
+.poster-btn[aria-pressed="true"] {
   background: #fbb03b;
   border-color: #fbb03b;
   color: #101010;
 }
 
-.ads-btn[aria-pressed="true"]:hover {
+.poster-btn[aria-pressed="true"]:hover {
   background: #ffcb6c;
   border-color: #ffcb6c;
   color: #101010;
 }
 
-.ads-dots {
+.poster-dots {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
 }
 
-.ads-dot {
+.poster-dot {
   appearance: none;
   cursor: pointer;
   display: inline-flex;
@@ -240,11 +240,11 @@
   font: 400 12px/1 Arial, sans-serif;
 }
 
-.ads-dot:hover {
+.poster-dot:hover {
   border-color: #fbb03b;
 }
 
-.ads-dot-pip {
+.poster-dot-pip {
   display: block;
   width: 10px;
   height: 10px;
@@ -252,25 +252,25 @@
   background: #666666;
 }
 
-.ads-dot.ads-dot--active .ads-dot-pip {
+.poster-dot.poster-dot--active .poster-dot-pip {
   background: #fbb03b;
   width: 12px;
   height: 12px;
 }
 
-.ads-btn:focus-visible,
-.ads-dot:focus-visible {
+.poster-btn:focus-visible,
+.poster-dot:focus-visible {
   outline: 3px solid #ffffff;
   outline-offset: 2px;
 }
 
-.ads-state-note {
+.poster-state-note {
   color: #bdb8ae;
   font: 700 12px/1.3 ui-monospace, "Liberation Mono", "DejaVu Sans Mono", monospace;
   letter-spacing: 0.8px;
 }
 
-.ads-sr-only {
+.poster-sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -283,57 +283,57 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ads-slide {
+  .poster-slide {
     transition: none;
   }
 }
 
 @media (max-width: 520px) {
-  .ads-module {
+  .poster-module {
     padding: 14px;
   }
 
-  .ads-title {
+  .poster-title {
     font-size: 19px;
   }
 
-  .ads-counter {
+  .poster-counter {
     margin-left: 0;
   }
 
-  .ads-controls {
+  .poster-controls {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .ads-nav-group {
+  .poster-nav-group {
     justify-content: space-between;
   }
 
-  .ads-dots {
+  .poster-dots {
     justify-content: center;
   }
 }
 
 @media (max-width: 360px) {
-  .ads-module {
+  .poster-module {
     padding: 12px;
   }
 
-  .ads-btn {
+  .poster-btn {
     padding: 0 9px;
     font-size: 12px;
   }
 
-  .ads-sponsor {
+  .poster-sponsor {
     font-size: 18px;
   }
 
-  .ads-tagline {
+  .poster-tagline {
     font-size: 14px;
   }
 
-  .ads-copy {
+  .poster-copy {
     font-size: 13px;
   }
 }

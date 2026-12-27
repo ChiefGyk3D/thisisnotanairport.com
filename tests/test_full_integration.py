@@ -147,7 +147,7 @@ def test_full_terminal_lazy_loading_tabs_selection_pa_checkin_and_eggs(
                 "tsa",
                 "lostfound",
                 "complaints",
-                "ads",
+                "sponsors",
                 "rewards",
                 "about",
             ]
@@ -159,7 +159,7 @@ def test_full_terminal_lazy_loading_tabs_selection_pa_checkin_and_eggs(
                 "IDGAFTSA",
                 "IDGAFLostFound",
                 "IDGAFComplaints",
-                "IDGAFAds",
+                "IDGAFSponsors",
                 "IDGAFRewards",
                 "IDGAFCheckin",
                 "IDGAFBaggage",
@@ -175,7 +175,7 @@ def test_full_terminal_lazy_loading_tabs_selection_pa_checkin_and_eggs(
                     "/tsa.js",
                     "/lostfound.js",
                     "/complaints.js",
-                    "/ads.js",
+                    "/sponsors.js",
                     "/rewards.js",
                     "/checkin.js",
                     "/baggage.js",
@@ -298,7 +298,7 @@ def test_full_terminal_lazy_loading_tabs_selection_pa_checkin_and_eggs(
                 ("tsa", "IDGAFTSA"),
                 ("lostfound", "IDGAFLostFound"),
                 ("complaints", "IDGAFComplaints"),
-                ("ads", "IDGAFAds"),
+                ("sponsors", "IDGAFSponsors"),
                 ("rewards", "IDGAFRewards"),
             ):
                 page.click(f'#nav-root [data-nav-section="{section_id}"]')
@@ -312,6 +312,15 @@ def test_full_terminal_lazy_loading_tabs_selection_pa_checkin_and_eggs(
                 assert abs(wing_nav_y - dep_nav_y) <= 2, (
                     f"Nav bar shifted vertically on {section_id}: {dep_nav_y} -> {wing_nav_y}"
                 )
+                if section_id == "sponsors":
+                    assert page.locator(".poster-module").is_visible()
+                    assert page.locator(".poster-img").count() == 15
+                    assert (
+                        page.evaluate(
+                            "() => Array.from(document.querySelectorAll('.poster-img')).every(img => img.complete && img.naturalWidth === 800)"
+                        )
+                        is True
+                    )
 
             # Verify queued 1-click passes (row 1 deduped across reopen -> 1, row 0 -> 1) + studio pass (1) = exact 3.
             rewards_state = page.evaluate("() => window.IDGAFRewards.getState()")
