@@ -57,7 +57,7 @@ python3 -m http.server 8080 --directory public
 
 Open [localhost:8080](http://localhost:8080). You can also open `public/index.html` directly. Everything ships in `public/`, including the font, the penguin, and the audacity.
 
-For Cloudflare Pages, use no framework, build command `exit 0`, and output directory `public`. Set `EXIT_URL` in [flights.js](public/flights.js) for the **Exit terminal** link. It currently goes to my GitHub profile.
+For Cloudflare Pages, use no framework, build command `exit 0`, and output directory `public`. The **Exit terminal** link defaults to my GitHub profile (`https://github.com/ChiefGyk3D`) via `EXIT_URL` in [public/flights.js](public/flights.js), and remains configurable for forks and rebrands.
 
 ## Add a flight
 
