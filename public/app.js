@@ -27,8 +27,6 @@
   var announcementsApi = root.IDGAFAnnouncements || null;
   var shareApi = root.IDGAFShare || null;
   var qrApi = root.IDGAFQR || null;
-  var passApi = root.IDGAFPass || null;
-  var exportApi = root.IDGAFExport || null;
   var navApi = root.IDGAFNav || null;
   var eggsApi = root.IDGAFEggs || null;
   var seasonalApi = root.IDGAFSeasonal || null;
@@ -120,17 +118,26 @@
 
   // Lightweight in-memory queue for allowlisted reward events before rewards.js lazy-loads.
   var pendingRewardEvents = [];
+  var seenPendingActionKeys = Object.create(null);
   function emitRewardEvent(eventName, meta) {
+    var payload = meta || {};
     if (root.IDGAFRewards && typeof root.IDGAFRewards.recordEvent === 'function') {
       try {
-        root.IDGAFRewards.recordEvent(eventName, meta || {});
+        root.IDGAFRewards.recordEvent(eventName, payload);
       } catch (_err) {
         // Never disrupt UI if rewards storage is restricted.
       }
       return;
     }
+    if (typeof payload.actionId === 'string' && payload.actionId) {
+      var dedupeKey = eventName + ':' + payload.actionId;
+      if (seenPendingActionKeys[dedupeKey]) {
+        return;
+      }
+      seenPendingActionKeys[dedupeKey] = true;
+    }
     if (pendingRewardEvents.length < 64) {
-      pendingRewardEvents.push({ eventName: eventName, meta: meta || {} });
+      pendingRewardEvents.push({ eventName: eventName, meta: payload });
     }
   }
 
@@ -606,7 +613,8 @@
   };
   var passController = null;
   var exportController = null;
-  var checkinMounted = false;
+  var fallbackFormMounted = false;
+  var checkinLoadPromise = null;
   var checkinCtrl = null;
   var baggageCtrl = null;
   var seatsCtrl = null;
@@ -618,9 +626,10 @@
     if (!passQrInlineEl || !qrApi || typeof qrApi.renderSvg !== 'function') {
       return;
     }
+    var passMod = root.IDGAFPass || null;
     var shareUrl =
-      passApi && typeof passApi.buildShareUrl === 'function'
-        ? passApi.buildShareUrl(CANONICAL_ORIGIN, flight.id)
+      passMod && typeof passMod.buildShareUrl === 'function'
+        ? passMod.buildShareUrl(CANONICAL_ORIGIN, flight.id)
         : CANONICAL_ORIGIN + '/#' + (flight.id || 'stfu-69-fuck-off');
     passQrInlineEl.replaceChildren();
     var svg = qrApi.renderSvg(shareUrl, {
@@ -641,8 +650,15 @@
 
   board.onPassOpen(function (flight) {
     renderQuickPassQr(flight);
-    emitRewardEvent('pass', { reasonId: checkinState.reasonId || 'other' });
-    emitRewardEvent('departure', { reasonId: checkinState.reasonId || 'other' });
+    var quickActionId = 'quick-pass:' + (flight && flight.id ? flight.id : 'default');
+    emitRewardEvent('pass', {
+      reasonId: checkinState.reasonId || 'other',
+      actionId: quickActionId
+    });
+    emitRewardEvent('departure', {
+      reasonId: checkinState.reasonId || 'other',
+      actionId: quickActionId
+    });
   });
 
   function buildStudioPassData() {
@@ -669,26 +685,43 @@
     return data;
   }
 
+  function ensurePassExportLoaded() {
+    return Promise.all([
+      loadLocalStyle('pass.css'),
+      loadLocalStyle('export.css'),
+      loadLocalScript('pass.js', function () {
+        return Boolean(root.IDGAFPass);
+      }),
+      loadLocalScript('export.js', function () {
+        return Boolean(root.IDGAFExport);
+      })
+    ]);
+  }
+
   function renderStudioPassAndExport() {
-    var data = buildStudioPassData();
-    if (passApi && typeof passApi.render === 'function' && studioPassSlot) {
-      if (passController) {
-        passController.update(data);
-      } else {
-        passController = passApi.render(studioPassSlot, data);
+    return ensurePassExportLoaded().then(function () {
+      var data = buildStudioPassData();
+      var passMod = root.IDGAFPass || null;
+      var exportMod = root.IDGAFExport || null;
+      if (passMod && typeof passMod.render === 'function' && studioPassSlot) {
+        if (passController) {
+          passController.update(data);
+        } else {
+          passController = passMod.render(studioPassSlot, data);
+        }
       }
-    }
-    if (exportApi && typeof exportApi.mount === 'function' && studioExportSlot) {
-      if (exportController) {
-        exportController.refresh();
-      } else {
-        exportController = exportApi.mount(studioExportSlot, {
-          getPassData: buildStudioPassData,
-          baseUrl: CANONICAL_ORIGIN,
-          tuxSrc: 'tux.png'
-        });
+      if (exportMod && typeof exportMod.mount === 'function' && studioExportSlot) {
+        if (exportController) {
+          exportController.refresh();
+        } else {
+          exportController = exportMod.mount(studioExportSlot, {
+            getPassData: buildStudioPassData,
+            baseUrl: CANONICAL_ORIGIN,
+            tuxSrc: 'tux.png'
+          });
+        }
       }
-    }
+    });
   }
 
   function mountFallbackCheckinForm() {
@@ -755,12 +788,17 @@
   }
 
   function ensureCheckinModulesLoaded() {
-    if (checkinMounted) {
+    if (!fallbackFormMounted) {
+      mountFallbackCheckinForm();
+      fallbackFormMounted = true;
+    }
+    if (baggageCtrl && seatsCtrl) {
       return Promise.resolve();
     }
-    checkinMounted = true;
-    mountFallbackCheckinForm();
-    return Promise.all([
+    if (checkinLoadPromise) {
+      return checkinLoadPromise;
+    }
+    checkinLoadPromise = Promise.all([
       loadLocalStyle('baggage.css'),
       loadLocalStyle('seats.css'),
       loadLocalScript('baggage.js', function () {
@@ -770,7 +808,8 @@
         return Boolean(root.IDGAFSeats);
       })
     ]).then(function () {
-      if (root.IDGAFBaggage && typeof root.IDGAFBaggage.mount === 'function' && studioBaggageSlot) {
+      checkinLoadPromise = null;
+      if (!baggageCtrl && root.IDGAFBaggage && typeof root.IDGAFBaggage.mount === 'function' && studioBaggageSlot) {
         baggageCtrl = root.IDGAFBaggage.mount(studioBaggageSlot, {
           onChange: function (bagState) {
             checkinState.baggage = bagState;
@@ -780,7 +819,7 @@
           }
         });
       }
-      if (root.IDGAFSeats && typeof root.IDGAFSeats.mount === 'function' && studioSeatsSlot) {
+      if (!seatsCtrl && root.IDGAFSeats && typeof root.IDGAFSeats.mount === 'function' && studioSeatsSlot) {
         var handleSeatUpdate = function (stateSnap, passSummary) {
           if (passSummary && typeof passSummary === 'object') {
             checkinState.seat = passSummary;
@@ -802,6 +841,7 @@
         });
       }
     });
+    return checkinLoadPromise;
   }
 
   function resetCheckinState() {
@@ -857,7 +897,7 @@
   }
 
   function setBackgroundInert(isInert) {
-    if (mainEl) {
+    if (mainEl && (!studioOverlay || !mainEl.contains(studioOverlay))) {
       mainEl.inert = isInert;
       if (isInert) {
         mainEl.setAttribute('aria-hidden', 'true');
@@ -936,6 +976,7 @@
     board.closePass();
     closePassStudio();
     return Promise.all([
+      ensurePassExportLoaded(),
       loadLocalStyle('baggage.css'),
       loadLocalStyle('seats.css'),
       loadLocalStyle('checkin.css'),

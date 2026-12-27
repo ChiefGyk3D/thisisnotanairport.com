@@ -131,6 +131,8 @@ def test_full_terminal_lazy_loading_tabs_selection_pa_checkin_and_eggs(
             assert page.locator("#rows .row").count() == 6
             assert page.locator("dialog").count() == 1
             for lazy_global in (
+                "IDGAFPass",
+                "IDGAFExport",
                 "IDGAFTSA",
                 "IDGAFLostFound",
                 "IDGAFComplaints",
@@ -145,6 +147,8 @@ def test_full_terminal_lazy_loading_tabs_selection_pa_checkin_and_eggs(
                 )
             if mode == "http":
                 for lazy_asset in (
+                    "/pass.js",
+                    "/export.js",
                     "/tsa.js",
                     "/lostfound.js",
                     "/complaints.js",
@@ -171,18 +175,37 @@ def test_full_terminal_lazy_loading_tabs_selection_pa_checkin_and_eggs(
             assert page.locator("#col-place").text_content() == "Destination"
 
             # 3. Row selection (#7) updates 1-click pass + inline QR SVG (#16).
+            # Reopening the same flight's quick pass must deduplicate reward counts.
             page.locator("#rows .row").nth(1).click()
             page.click("#leave")
             assert page.locator("dialog").evaluate("el => el.open") is True
             assert page.locator("#dest").inner_text() == "NOBODY ASKED"
             assert page.locator("#pass-qr-inline svg").count() == 1
+            page.keyboard.press("Escape")
+            page.click("#leave")
+            assert page.locator("dialog").evaluate("el => el.open") is True
+
             page.click("#open-pass-studio")
+            page.wait_for_function("() => typeof window.IDGAFPass === 'object'")
+            page.wait_for_function("() => typeof window.IDGAFExport === 'object'")
             assert page.locator("#pass-studio").is_visible()
+            assert (
+                page.evaluate(
+                    "() => !document.querySelector('main').contains(document.getElementById('pass-studio'))"
+                )
+                is True
+            )
             assert page.locator("#studio-pass-slot .pass-qr-svg").count() == 1
             assert page.locator("#studio-export-slot button").count() >= 3
 
-            # Verify R1-5 focus trap & inert background while #pass-studio is open.
+            # Verify R1-5 / r5064467332: <main> is inert while #pass-studio is NOT inert
+            # and remains interactively clickable without force=True.
             assert page.evaluate("() => document.querySelector('main').inert") is True
+            assert (
+                page.evaluate("() => document.getElementById('pass-studio').inert")
+                is False
+            )
+            page.locator('#studio-export-slot [data-export-action="copy-link"]').click()
             page.keyboard.press("Shift+Tab")
             assert (
                 page.evaluate(
@@ -226,6 +249,13 @@ def test_full_terminal_lazy_loading_tabs_selection_pa_checkin_and_eggs(
             assert not page.locator("#pass-studio").is_visible()
             assert page.evaluate("() => document.querySelector('main').inert") is False
 
+            # Distinct second flight increments quick-pass rewards cleanly (r5064467317).
+            page.locator("#rows .row").nth(0).click()
+            page.click("#leave")
+            assert page.locator("dialog").evaluate("el => el.open") is True
+            assert page.locator("#dest").inner_text() == "SOMEWHERE ELSE"
+            page.keyboard.press("Escape")
+
             # 4. Optional Check-in (#13 + #14 + #15) lazy-loads cleanly on demand.
             page.click("#customize-checkin")
             page.wait_for_function("() => typeof window.IDGAFCheckin === 'object'")
@@ -250,10 +280,10 @@ def test_full_terminal_lazy_loading_tabs_selection_pa_checkin_and_eggs(
                 )
                 assert page.locator("#nav-stage").is_visible()
 
-            # Verify queued 1-click pass & studio check-in events advanced #25 rewards counters.
+            # Verify queued 1-click passes (row 1 deduped across reopen -> 1, row 0 -> 1) + studio pass (1) = exact 3.
             rewards_state = page.evaluate("() => window.IDGAFRewards.getState()")
-            assert rewards_state["counters"]["passes"] >= 2
-            assert rewards_state["counters"]["departures"] >= 2
+            assert rewards_state["counters"]["passes"] == 3
+            assert rewards_state["counters"]["departures"] == 3
             assert rewards_state["achievements"]["first_class_asshole"] is True
             assert rewards_state["achievements"]["arch_angel"] is True
 
