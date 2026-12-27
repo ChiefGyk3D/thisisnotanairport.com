@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-labelledby="brand copy">
+<title id="brand">Oy Vey Airways | Parody advertisement</title>
+<desc id="copy">Nonstop. For forty years. A looping flight path over pyramids.</desc>
+<defs>
+  <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2" fill="#151515" opacity=".17"/></pattern>
+  <clipPath id="panel"><path d="M534 0H800V450H414Z"/></clipPath>
+</defs>
+<rect width="800" height="450" fill="#181818"/>
+<g clip-path="url(#panel)">
+  <rect width="800" height="450" fill="#ed9a5c"/>
+  <rect width="800" height="450" fill="url(#dots)"/>
+  <circle cx="642" cy="218" r="135" fill="#fff2d5"/>
+</g>
+<g font-family="Arial, Liberation Sans, sans-serif" font-weight="bold" fill="#fff2d5">
+  <text x="46" y="65" fill="#fbb03b" font-size="26" letter-spacing="1">OY VEY AIRWAYS</text>
+  <path d="M46 88H410" stroke="#fff2d5" stroke-width="2" opacity=".4"/>
+  <text x="45" y="172" font-size="64">Nonstop.</text>
+<text x="45" y="239" font-size="64">For forty</text>
+<text x="45" y="306" font-size="64">years.</text>
+
+  <text x="46" y="384" font-size="19" fill="#fbb03b" letter-spacing="2">ONE WAY FROM EGYPT</text>
+  <text x="46" y="416" font-size="14" letter-spacing="3">IDGAF   /   PARODY AD</text>
+</g>
+<g transform="translate(640 222)" stroke="#171717" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="#fff2d5">
+
+<path d="M-119 69L-29 -78L38 35L76 -31L127 69Z" fill="#e28539"/>
+<path d="M-29 -78L-9 69H58Z" fill="#fbb03b"/>
+<path d="M-116 69H126M-84 90H65M-41 110H28"/>
+<path d="M-130 -34Q-158 -120 -32 -126Q94 -132 74 -87Q59 -55 12 -87T118 -110" fill="none" stroke-dasharray="6 13" stroke-width="5"/>
+<path transform="translate(-22 0)" d="M74 -121L104 -115L89 -147L101 -151L128 -119L155 -114L151 -104L126 -105L94 -79L82 -84L101 -107L74 -109Z" fill="#171717"/>
+
+</g>
+<rect x="11" y="11" width="778" height="428" fill="none" stroke="#fff2d5" stroke-width="2" opacity=".45"/>
+</svg>
