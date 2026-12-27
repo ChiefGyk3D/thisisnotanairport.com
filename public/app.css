@@ -296,26 +296,36 @@
   }
 
   header {
-    height: clamp(94px, 10.5vh, 148px);
-    padding-left: 12px;
+    height: auto;
+    min-height: clamp(106px, 11.2vh, 148px);
+    padding: 8px 18% 8px 12px;
     background-size: 38% auto;
   }
 
   header small {
+    display: inline-flex;
+    align-items: baseline;
     font-size: 12px;
+    line-height: 1.25;
+  }
+
+  header small b {
+    line-height: 1;
   }
 
   header h1 {
-    font-size: clamp(38px, 4.4vh, 64px);
-    margin: 4px 0 6px;
+    font-size: clamp(38px, 4.4vh, 62px);
+    line-height: 1;
+    margin: 4px 0 5px;
   }
 
   header p {
-    font-size: clamp(15px, 1.8vh, 21px);
+    font-size: clamp(15px, 1.75vh, 21px);
+    line-height: 1.35;
   }
 
   header img {
-    height: 108%;
+    height: 104%;
     right: 5%;
     top: 2%;
   }
