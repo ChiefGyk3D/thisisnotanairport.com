@@ -4,6 +4,7 @@ const pages = flights.length / 6;
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const compact = matchMedia('(max-width: 760px)');
 const pass = document.querySelector('dialog');
+let userPaused = false;
 let paused = motion.matches;
 let page = 0;
 let timer = null;
@@ -307,6 +308,8 @@ function onMotionChange() {
     settleAll();
     clearClatter();
     pause(true);
+  } else if (!userPaused && paused) {
+    pause(false);
   }
 }
 
@@ -318,7 +321,10 @@ function onVisibilityChange() {
   arm();
 }
 
-$('pause').onclick = () => pause(!paused);
+$('pause').onclick = () => {
+  userPaused = !paused;
+  pause(userPaused);
+};
 $('prev').onclick = () => show(-1);
 $('next').onclick = () => show(1);
 if (typeof motion.addEventListener === 'function') {
@@ -350,10 +356,7 @@ function closePass() {
 }
 
 $('leave').onclick = () => {
-  lastFocus =
-    document.activeElement instanceof HTMLElement && document.activeElement !== document.body
-      ? document.activeElement
-      : $('leave');
+  lastFocus = $('leave');
   const [time, flight, dest, gate] = schedule[page * 6 + 2];
   $('dest').textContent = dest;
   $('details').textContent = flight + '  /  GATE ' + gate + '  /  ' + time;

@@ -252,9 +252,14 @@ def test_rapid_prev_next_settles_exact_258_tiles_and_spaces(
 
         # Explicitly verify spaces are preserved on a page with short fields and
         # double-spaced flight numbers (page 1 has 'HR  911', 'PTO 000', 'Vacation').
-        while page.evaluate("page") != 1:
+        for _ in range(pages_count):
+            if page.evaluate("page") == 1:
+                break
             page.click("#next")
             page.wait_for_timeout(15)
+        assert page.evaluate("page") == 1, (
+            "Failed to reach page 1 within one full cycle"
+        )
         _wait_for_board_settled(page)
         _assert_board_matches_page(page, 1)
 
@@ -383,6 +388,16 @@ def test_keyboard_controls_focus_return_and_row_aria_labels(
         assert page.evaluate("document.querySelector('dialog').open") is False
         assert page.evaluate("document.activeElement.id") == "leave"
 
+        # Verify pointer-like click on #leave while another control holds focus
+        # still deterministically restores focus to #leave on close.
+        page.focus("#pause")
+        assert page.evaluate("document.activeElement.id") == "pause"
+        page.locator("#leave").dispatch_event("click")
+        assert page.evaluate("document.querySelector('dialog').open") is True
+        page.keyboard.press("Escape")
+        assert page.evaluate("document.querySelector('dialog').open") is False
+        assert page.evaluate("document.activeElement.id") == "leave"
+
         # Verify readable row aria-labels on both desktop and mobile viewports.
         for width in (1280, 390):
             page.set_viewport_size({"width": width, "height": 900})
@@ -500,9 +515,30 @@ def test_paused_board_never_restarts_on_visibility_dialog_or_motion_changes(
         page.keyboard.press("Escape")
         assert page.evaluate("window.__rotationTimers.size") == 1
 
+        # Reduced motion auto-pauses a rotating board, and switching back to
+        # no-preference resumes rotation when the user has not manually paused.
+        page.emulate_media(reduced_motion="reduce")
+        page.wait_for_function("matchMedia('(prefers-reduced-motion: reduce)').matches")
+        page.wait_for_timeout(50)
+        assert page.evaluate("paused") is True
+        assert page.evaluate("userPaused") is False
+        assert page.locator("#pause").get_attribute("aria-label") == "Resume rotation"
+        assert page.evaluate("window.__rotationTimers.size") == 0
+
+        page.emulate_media(reduced_motion="no-preference")
+        page.wait_for_function(
+            "!matchMedia('(prefers-reduced-motion: reduce)').matches"
+        )
+        page.wait_for_timeout(50)
+        assert page.evaluate("paused") is False
+        assert page.evaluate("userPaused") is False
+        assert page.locator("#pause").get_attribute("aria-label") == "Pause rotation"
+        assert page.evaluate("window.__rotationTimers.size") == 1
+
         # Manually pause the board.
         page.click("#pause")
         assert page.evaluate("paused") is True
+        assert page.evaluate("userPaused") is True
         assert page.evaluate("window.__rotationTimers.size") == 0
 
         # Simulate visibilitychange (hidden -> visible): must remain paused!
@@ -546,17 +582,21 @@ def test_paused_board_never_restarts_on_visibility_dialog_or_motion_changes(
         )
         page.wait_for_timeout(50)
         assert page.evaluate("paused") is True
+        assert page.evaluate("userPaused") is True
+        assert page.locator("#pause").get_attribute("aria-label") == "Resume rotation"
         assert page.evaluate("window.__rotationTimers.size") == 0
 
         # Manual navigation while paused must also keep board paused.
         page.click("#next")
         page.click("#prev")
         assert page.evaluate("paused") is True
+        assert page.evaluate("userPaused") is True
         assert page.evaluate("window.__rotationTimers.size") == 0
 
         # Explicitly resuming via #pause re-arms the rotation timer.
         page.click("#pause")
         assert page.evaluate("paused") is False
+        assert page.evaluate("userPaused") is False
         assert page.evaluate("window.__rotationTimers.size") == 1
 
         assert not page_errors, f"Page errors: {page_errors}"
