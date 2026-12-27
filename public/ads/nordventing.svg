@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-labelledby="t-nordventing d-nordventing">
+  <title id="t-nordventing">NordVenting Parody Advertisement</title>
+  <desc id="d-nordventing">Parody airport poster for NordVenting: Route your eight-paragraph rant through 64 countries.</desc>
+  <defs>
+    <linearGradient id="nv-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e2226"/>
+      <stop offset="60%" stop-color="#141414"/>
+      <stop offset="100%" stop-color="#0d0d0d"/>
+    </linearGradient>
+    <linearGradient id="nv-peak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fbb03b"/>
+      <stop offset="100%" stop-color="#935015"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="#0f0f0f"/>
+  <rect x="14" y="14" width="772" height="422" rx="14" fill="url(#nv-bg)" stroke="#484a4d" stroke-width="2"/>
+  <rect x="14" y="14" width="772" height="10" rx="4" fill="#fbb03b"/>
+  <text x="44" y="58" fill="#fbb03b" font-family="ui-monospace, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="14" font-weight="700" letter-spacing="2">/// INTERNATIONAL DEPARTURES  /  GATE 64</text>
+  <rect x="614" y="38" width="144" height="28" rx="4" fill="#fbb03b"/>
+  <text x="686" y="57" fill="#101010" text-anchor="middle" font-family="ui-monospace, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="13" font-weight="700" letter-spacing="1.5">PARODY AD</text>
+
+  <text x="44" y="146" fill="#f8f6f1" font-family="Impact, 'Arial Narrow', 'Liberation Sans Narrow', Arial, sans-serif" font-size="58" font-weight="700" letter-spacing="1">NORD<tspan fill="#fbb03b">VENTING</tspan></text>
+  <text x="44" y="190" fill="#fbb03b" font-family="Arial, 'Liberation Sans', sans-serif" font-size="22" font-weight="700">Route your eight-paragraph rant</text>
+  <text x="44" y="218" fill="#fbb03b" font-family="Arial, 'Liberation Sans', sans-serif" font-size="22" font-weight="700">through 64 countries.</text>
+  <text x="44" y="256" fill="#d8d4cc" font-family="Arial, 'Liberation Sans', sans-serif" font-size="18">Military-grade oversharing. No-logs policy.</text>
+  <text x="44" y="282" fill="#d8d4cc" font-family="Arial, 'Liberation Sans', sans-serif" font-size="18">Nobody read paragraph two anyway.</text>
+
+  <rect x="44" y="306" width="356" height="44" rx="6" fill="#1d1d1d" stroke="#fbb03b" stroke-width="2"/>
+  <text x="222" y="334" fill="#f8f6f1" text-anchor="middle" font-family="ui-monospace, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" letter-spacing="1.3">PROMO CODE: NOBODYASKED</text>
+
+  <g transform="translate(534, 92)">
+    <path d="M112 6 L212 38 V124 C212 184 168 216 112 234 C56 216 12 184 12 124 V38 Z" fill="#191919" stroke="#fbb03b" stroke-width="3"/>
+    <path d="M40 156 L88 76 L120 120 L144 88 L186 156 Z" fill="url(#nv-peak)"/>
+    <path d="M74 100 L88 76 L102 98 L92 94 L85 104 Z" fill="#f8f6f1"/>
+    <path d="M134 103 L144 88 L156 105 L146 101 Z" fill="#f8f6f1"/>
+    <path d="M44 182 Q112 148 180 182" fill="none" stroke="#f8f6f1" stroke-width="3" stroke-dasharray="6 5"/>
+    <circle cx="44" cy="182" r="5" fill="#fbb03b"/>
+    <circle cx="112" cy="165" r="5" fill="#f8f6f1"/>
+    <circle cx="180" cy="182" r="5" fill="#fbb03b"/>
+    <text x="112" y="262" fill="#d8d4cc" text-anchor="middle" font-family="ui-monospace, 'Liberation Mono', monospace" font-size="13" font-weight="700" letter-spacing="0.8">64 HOPS TO /DEV/NULL</text>
+  </g>
+
+  <line x1="44" y1="386" x2="756" y2="386" stroke="#363636" stroke-width="1.5"/>
+  <text x="44" y="414" fill="#bdb8ae" font-family="ui-monospace, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="13" letter-spacing="1.2">FICTIONAL SPONSOR  /  ZERO TRACKING  /  CHIEFGYK3D INTERNATIONAL</text>
+</svg>

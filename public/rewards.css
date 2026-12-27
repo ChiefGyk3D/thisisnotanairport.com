@@ -1,0 +1,433 @@
+.rewards-panel {
+  --rewards-gold: #fbb03b;
+  --rewards-gold-bright: #ffcb6c;
+  --rewards-bg: #141414;
+  --rewards-surface: #1d1d1d;
+  --rewards-surface-raised: #242424;
+  --rewards-border: #4a4a4a;
+  --rewards-text: #f8f6f1;
+  --rewards-muted: #c8c6c0;
+  --rewards-ink: #101010;
+  --rewards-danger: #8c1d18;
+  --rewards-danger-hover: #a8241e;
+
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  color: var(--rewards-text);
+  background: linear-gradient(180deg, #232323 0%, #161616 18%, #121212 90%, #1b1b1b 100%);
+  border: 1px solid var(--rewards-border);
+  border-top: 4px solid var(--rewards-gold);
+  border-radius: 12px;
+  padding: 20px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  overflow-wrap: anywhere;
+}
+
+.rewards-panel *,
+.rewards-panel *::before,
+.rewards-panel *::after {
+  box-sizing: border-box;
+}
+
+.rewards-panel .rewards-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--rewards-gold);
+}
+
+.rewards-panel .rewards-header-copy {
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.rewards-panel .rewards-eyebrow {
+  margin: 0 0 4px;
+  font: 700 12px/1.3 monospace;
+  letter-spacing: 1.5px;
+  color: var(--rewards-gold);
+  text-transform: uppercase;
+}
+
+.rewards-panel .rewards-title {
+  margin: 0;
+  font-family: Barlow, Impact, "Arial Narrow", Arial, sans-serif;
+  font-size: clamp(26px, 4.5vw, 40px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  color: var(--rewards-text);
+}
+
+.rewards-panel .rewards-subtitle {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: var(--rewards-muted);
+}
+
+.rewards-panel .rewards-zero-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--rewards-gold);
+  color: var(--rewards-ink);
+  font: 700 12px/1.2 monospace;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.rewards-panel .rewards-status-card {
+  margin-top: 18px;
+  padding: 16px;
+  background: var(--rewards-surface);
+  border: 1px solid #3c3c3c;
+  border-radius: 10px;
+}
+
+.rewards-panel .rewards-tier-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+  align-items: center;
+}
+
+.rewards-panel .rewards-tier-meta {
+  min-width: 0;
+}
+
+.rewards-panel .rewards-label {
+  display: block;
+  font: 700 12px/1.2 monospace;
+  letter-spacing: 1.4px;
+  color: var(--rewards-gold);
+  text-transform: uppercase;
+}
+
+.rewards-panel .rewards-tier-name {
+  margin: 4px 0 0;
+  font-family: Barlow, Impact, "Arial Narrow", Arial, sans-serif;
+  font-size: clamp(24px, 3.6vw, 34px);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--rewards-text);
+}
+
+.rewards-panel .rewards-tier-tagline {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--rewards-muted);
+}
+
+.rewards-panel .rewards-progress-wrap {
+  min-width: 0;
+}
+
+.rewards-panel .rewards-progress-count {
+  display: block;
+  font: 700 13px/1.3 monospace;
+  color: var(--rewards-text);
+  margin-bottom: 6px;
+}
+
+.rewards-panel .rewards-meter,
+.rewards-panel .rewards-card-meter {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  height: 10px;
+  border: 1px solid #484848;
+  border-radius: 999px;
+  background: #0d0d0d;
+  overflow: hidden;
+}
+
+.rewards-panel .rewards-meter::-webkit-progress-bar,
+.rewards-panel .rewards-card-meter::-webkit-progress-bar {
+  background: #0d0d0d;
+  border-radius: 999px;
+}
+
+.rewards-panel .rewards-meter::-webkit-progress-value,
+.rewards-panel .rewards-card-meter::-webkit-progress-value {
+  background: var(--rewards-gold);
+  border-radius: 999px;
+  transition: width 180ms ease;
+}
+
+.rewards-panel .rewards-meter::-moz-progress-bar,
+.rewards-panel .rewards-card-meter::-moz-progress-bar {
+  background: var(--rewards-gold);
+  border-radius: 999px;
+}
+
+.rewards-panel .rewards-next-tier {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--rewards-muted);
+}
+
+.rewards-panel .rewards-benefits-heading {
+  margin: 14px 0 6px;
+  padding-top: 12px;
+  border-top: 1px dashed #3d3d3d;
+  font: 700 12px/1.2 monospace;
+  letter-spacing: 1.3px;
+  color: var(--rewards-gold);
+  text-transform: uppercase;
+}
+
+.rewards-panel .rewards-benefits-list {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--rewards-text);
+  font-size: 14px;
+}
+
+.rewards-panel .rewards-benefit-item + .rewards-benefit-item {
+  margin-top: 4px;
+}
+
+.rewards-panel .rewards-stats {
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr));
+  gap: 8px;
+}
+
+.rewards-panel .rewards-stat {
+  background: #101010;
+  border: 1px solid #353535;
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+
+.rewards-panel .rewards-stat-label {
+  margin: 0;
+  font: 700 11px/1.2 monospace;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--rewards-muted);
+}
+
+.rewards-panel .rewards-stat-value {
+  margin: 4px 0 0;
+  font: 700 18px/1.2 monospace;
+  color: var(--rewards-gold);
+}
+
+.rewards-panel .rewards-achievements-section {
+  margin-top: 20px;
+}
+
+.rewards-panel .rewards-section-heading {
+  margin: 0 0 12px;
+  font-family: Barlow, Impact, "Arial Narrow", Arial, sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--rewards-text);
+  text-transform: uppercase;
+}
+
+.rewards-panel .rewards-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 12px;
+}
+
+.rewards-panel .rewards-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 9px;
+  border: 1px solid #3a3a3a;
+  background: var(--rewards-surface);
+  min-width: 0;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.rewards-panel .rewards-card[data-unlocked="true"] {
+  border-color: var(--rewards-gold);
+  background: #231e14;
+}
+
+.rewards-panel .rewards-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rewards-panel .rewards-card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--rewards-text);
+}
+
+.rewards-panel .rewards-card-status {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font: 700 11px/1.2 monospace;
+  letter-spacing: 0.9px;
+  background: #2c2c2c;
+  color: var(--rewards-text);
+  border: 1px solid #595959;
+}
+
+.rewards-panel .rewards-card[data-unlocked="true"] .rewards-card-status {
+  background: var(--rewards-gold);
+  color: var(--rewards-ink);
+  border-color: var(--rewards-gold);
+}
+
+.rewards-panel .rewards-card-req {
+  margin: 0;
+  font-size: 14px;
+  color: var(--rewards-text);
+}
+
+.rewards-panel .rewards-card-flavor {
+  margin: 0;
+  font-size: 13px;
+  color: var(--rewards-muted);
+}
+
+.rewards-panel .rewards-card-foot {
+  margin-top: auto;
+  padding-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rewards-panel .rewards-card-progress {
+  font: 700 12px/1.2 monospace;
+  color: var(--rewards-gold);
+}
+
+.rewards-panel .rewards-privacy {
+  margin-top: 20px;
+  padding: 16px;
+  background: #101010;
+  border: 1px solid #3f3f3f;
+  border-radius: 10px;
+}
+
+.rewards-panel .rewards-privacy-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.rewards-panel .rewards-privacy-top .rewards-section-heading {
+  margin: 0;
+}
+
+.rewards-panel .rewards-storage-badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid #555555;
+  background: #1f1f1f;
+  color: var(--rewards-gold);
+  font: 700 11px/1.2 monospace;
+  letter-spacing: 0.8px;
+}
+
+.rewards-panel .rewards-disclosure {
+  margin: 0;
+  font-size: 14px;
+  color: var(--rewards-muted);
+}
+
+.rewards-panel .rewards-actions {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.rewards-panel .rewards-reset-btn {
+  appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 18px;
+  border: 1px solid #c94a44;
+  border-radius: 6px;
+  background: var(--rewards-danger);
+  color: #ffffff;
+  font: 700 15px/1.2 Arial, Helvetica, sans-serif;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.rewards-panel .rewards-reset-btn:hover {
+  background: var(--rewards-danger-hover);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+.rewards-panel .rewards-reset-btn:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.rewards-panel .rewards-live {
+  margin: 0;
+  min-height: 20px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--rewards-gold);
+}
+
+@media (max-width: 480px) {
+  .rewards-panel {
+    padding: 14px;
+  }
+
+  .rewards-panel .rewards-status-card,
+  .rewards-panel .rewards-privacy {
+    padding: 12px;
+  }
+
+  .rewards-panel .rewards-reset-btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rewards-panel,
+  .rewards-panel *,
+  .rewards-panel *::before,
+  .rewards-panel *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

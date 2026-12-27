@@ -28,6 +28,7 @@ ALLOWED_DECLARATIONS: Final[frozenset[str]] = frozenset(
 )
 MAX_FILE_BYTES: Final[int] = 1_048_576
 MAX_NESTING_DEPTH: Final[int] = 4
+MAX_GENERATED_JSON_DEPTH: Final[int] = 16
 MAX_NUMBER_CHARS: Final[int] = 32
 DEFAULT_FLIGHTS_PATH: Final[Path] = Path("public/flights.js")
 
@@ -383,8 +384,170 @@ def _parse_js_array(
     raise FlightsParseError("Unexpected end of file before closing ']'")
 
 
+_GENERATED_HEADER_PREFIX: Final[str] = (
+    "// GENERATED FILE - DO NOT EDIT DIRECTLY.\n"
+    "// Source: data/schedule.json\n"
+    "// Regenerate: python3 scripts/build_schedule.py\n"
+)
+_GENERATED_TAIL: Final[str] = (
+    ";\n"
+    "const FLIGHTS_BY_ID = Object.freeze(\n"
+    "  Object.fromEntries(\n"
+    "    [...SCHEDULE.departures, ...SCHEDULE.arrivals].map((entry) => [\n"
+    "      entry.id,\n"
+    "      Object.freeze({ ...entry }),\n"
+    "    ])\n"
+    "  )\n"
+    ");\n"
+    "const flights = SCHEDULE.departures.map((entry) => [\n"
+    "  entry.flight,\n"
+    "  entry.dest,\n"
+    "  entry.gate,\n"
+    "  entry.status,\n"
+    "]);\n"
+)
+
+
+def _reject_duplicate_json_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    out: dict[str, object] = {}
+    for key, val in pairs:
+        if key in out:
+            raise FlightsParseError(f"Duplicate JSON key {key!r} in SCHEDULE")
+        out[key] = val
+    return out
+
+
+def _reject_json_constant(token: str) -> object:
+    raise FlightsParseError(f"Non-standard JSON constant {token!r} in SCHEDULE")
+
+
+def _check_json_nesting_depth(
+    raw: str, max_depth: int = MAX_GENERATED_JSON_DEPTH
+) -> None:
+    """Enforce a hard bracket/brace nesting ceiling before calling json.loads."""
+    depth = 0
+    in_string = False
+    escaped = False
+    for ch in raw:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            continue
+        if ch == '"':
+            in_string = True
+        elif ch in "{[":
+            depth += 1
+            if depth > max_depth:
+                raise FlightsParseError(
+                    f"SCHEDULE JSON nesting depth exceeds max of {max_depth}"
+                )
+        elif ch in "}]":
+            depth = max(0, depth - 1)
+
+
+def _parse_generated_schedule_config(source: str) -> dict[str, object] | None:
+    """Parse canonical generated public/flights.js emitted by build_schedule.py."""
+    if not source.startswith(_GENERATED_HEADER_PREFIX):
+        return None
+    marker = "const SCHEDULE = "
+    sched_pos = source.find(marker)
+    if sched_pos == -1 or not source.endswith(_GENERATED_TAIL):
+        raise FlightsParseError(
+            "Generated flights.js does not match canonical build_schedule.py format"
+        )
+    preamble = source[:sched_pos]
+    schedule_json = source[sched_pos + len(marker) : -len(_GENERATED_TAIL)]
+    preamble_tokens = _tokenize_js(preamble)
+    preamble_decls: dict[str, object] = {}
+    pos = 0
+    total = len(preamble_tokens)
+    while pos < total:
+        kw_tok = preamble_tokens[pos]
+        if kw_tok.kind != "IDENT" or kw_tok.value != "const":
+            raise FlightsParseError(
+                f"Line {kw_tok.line}: unexpected token {kw_tok.value!r} in generated header"
+            )
+        pos += 1
+        if pos >= total or preamble_tokens[pos].kind != "IDENT":
+            raise FlightsParseError("Expected declaration name in generated header")
+        name = str(preamble_tokens[pos].value)
+        if name not in ("EXIT_URL", "SECONDS") or name in preamble_decls:
+            raise FlightsParseError(
+                f"Unexpected or duplicate declaration {name!r} in generated header"
+            )
+        pos += 1
+        if (
+            pos >= total
+            or preamble_tokens[pos].kind != "PUNCT"
+            or preamble_tokens[pos].value != "="
+        ):
+            raise FlightsParseError(f"Expected '=' after {name!r} in generated header")
+        pos += 1
+        value, pos = _parse_js_value(preamble_tokens, pos, depth=0)
+        preamble_decls[name] = value
+        if (
+            pos < total
+            and preamble_tokens[pos].kind == "PUNCT"
+            and preamble_tokens[pos].value == ";"
+        ):
+            pos += 1
+    if "EXIT_URL" not in preamble_decls or "SECONDS" not in preamble_decls:
+        raise FlightsParseError(
+            "Generated flights.js must declare EXIT_URL and SECONDS before SCHEDULE"
+        )
+
+    _check_json_nesting_depth(schedule_json)
+    try:
+        schedule = json.loads(
+            schedule_json,
+            object_pairs_hook=_reject_duplicate_json_keys,
+            parse_constant=_reject_json_constant,
+        )
+    except (json.JSONDecodeError, RecursionError) as exc:
+        raise FlightsParseError(f"Invalid JSON in SCHEDULE declaration: {exc}") from exc
+
+    if not isinstance(schedule, dict):
+        raise FlightsParseError("SCHEDULE must be a JSON object")
+    if schedule.get("exitUrl") != preamble_decls["EXIT_URL"]:
+        raise FlightsParseError("EXIT_URL does not match SCHEDULE.exitUrl")
+    if schedule.get("seconds") != preamble_decls["SECONDS"]:
+        raise FlightsParseError("SECONDS does not match SCHEDULE.seconds")
+
+    departures = schedule.get("departures")
+    if not isinstance(departures, list):
+        raise FlightsParseError("SCHEDULE.departures must be an array")
+
+    flights_rows: list[object] = []
+    for idx, entry in enumerate(departures, start=1):
+        if not isinstance(entry, dict):
+            raise FlightsParseError(
+                f"SCHEDULE.departures[{idx}] must be an object, got {type(entry).__name__}"
+            )
+        flights_rows.append(
+            [
+                entry.get("flight"),
+                entry.get("dest"),
+                entry.get("gate"),
+                entry.get("status"),
+            ]
+        )
+
+    return {
+        "EXIT_URL": preamble_decls["EXIT_URL"],
+        "SECONDS": preamble_decls["SECONDS"],
+        "flights": flights_rows,
+    }
+
+
 def parse_flights_config(source: str) -> dict[str, object]:
     """Parse declaration-only flights.js source into a validated config mapping."""
+    generated = _parse_generated_schedule_config(source)
+    if generated is not None:
+        return generated
     tokens = _tokenize_js(source)
     declarations: dict[str, object] = {}
     pos = 0

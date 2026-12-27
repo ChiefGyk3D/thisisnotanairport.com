@@ -61,14 +61,30 @@ For Cloudflare Pages, use no framework, build command `exit 0`, and output direc
 
 ## Add a flight
 
-Edit [public/flights.js](public/flights.js). Add six rows per page. The board has physical limits, which is more than I can say for the guy on paragraph eight of his goodbye.
+Edit [data/schedule.json](data/schedule.json), the single source for departures, arrivals, announcements, and passes. Add six rows per page, each with a permanent lowercase slug `id`, an `airline`, uppercase ASCII board fields within the physical column limits, and optional `fullDest`, `fullStatus`, or `note` copy. The board has physical limits, which is more than I can say for the guy on paragraph eight of his goodbye.
 
 | Flight | Destination | Gate | Status |
 | --- | --- | --- | --- |
 | 8 characters | 15 characters | 3 characters | 12 characters |
 
-```js
-['VPN  403', 'The Office', 'IT1', 'Denied']
+```json
+{
+  "id": "vpn-403-the-office",
+  "airline": "IDGAF Airlines",
+  "flight": "VPN  403",
+  "dest": "THE OFFICE",
+  "gate": "IT1",
+  "status": "DENIED",
+  "fullDest": "The Office",
+  "fullStatus": "Access Denied"
+}
+```
+
+Then regenerate and verify [public/flights.js](public/flights.js) locally so opening `public/index.html` offline still works with zero fetch calls:
+
+```sh
+python3 scripts/build_schedule.py
+python3 scripts/build_schedule.py --check
 ```
 
 Keep the joke about the situation. Leave actual usernames out of it. Send a pull request with a screenshot if you change the board.

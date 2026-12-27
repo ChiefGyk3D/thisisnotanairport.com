@@ -1,0 +1,339 @@
+.ads-module {
+  box-sizing: border-box;
+  margin: 24px 0 0;
+  padding: 18px 20px;
+  border: 1px solid #505050;
+  border-top: 3px solid #fbb03b;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #252525 0%, #171717 24%, #131313 92%, #1d1d1d 100%);
+  box-shadow: inset 0 2px #ffffff14, 0 12px 24px #00000066, 0 0 0 3px #080808;
+  color: #f8f6f1;
+  font: 400 15px/1.45 Arial, "Liberation Sans", sans-serif;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.ads-module *,
+.ads-module *::before,
+.ads-module *::after {
+  box-sizing: border-box;
+}
+
+.ads-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #353535;
+}
+
+.ads-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: #fbb03b;
+  color: #101010;
+  font: 700 12px/1.2 ui-monospace, "Liberation Mono", "DejaVu Sans Mono", monospace;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ads-title {
+  margin: 0;
+  color: #f8f6f1;
+  font: 700 22px/1.15 Barlow, "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.ads-counter {
+  margin-left: auto;
+  color: #fbb03b;
+  font: 700 13px/1.2 ui-monospace, "Liberation Mono", "DejaVu Sans Mono", monospace;
+  letter-spacing: 1.4px;
+  white-space: nowrap;
+}
+
+.ads-disclaimer {
+  margin: 10px 0 14px;
+  color: #d0ccc4;
+  font: 400 13px/1.45 Arial, "Liberation Sans", sans-serif;
+}
+
+.ads-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+}
+
+.ads-slide {
+  grid-area: 1 / 1;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+  min-width: 0;
+}
+
+.ads-slide.ads-slide--active {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ads-stage.ads-stage--wall {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+
+.ads-stage.ads-stage--wall .ads-slide {
+  grid-area: auto;
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  padding: 12px;
+  border: 1px solid #383838;
+  border-radius: 10px;
+  background: #181818;
+}
+
+.ads-frame {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  border: 1px solid #444444;
+  background: #0f0f0f;
+  overflow: hidden;
+}
+
+.ads-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ads-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ads-caption-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.ads-sponsor {
+  margin: 0;
+  color: #fbb03b;
+  font: 700 20px/1.2 Barlow, "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif;
+  letter-spacing: 0.4px;
+}
+
+.ads-meta {
+  color: #bdb8ae;
+  font: 700 12px/1.3 ui-monospace, "Liberation Mono", "DejaVu Sans Mono", monospace;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.ads-tagline {
+  margin: 0;
+  color: #f8f6f1;
+  font: 700 15px/1.4 Arial, "Liberation Sans", sans-serif;
+}
+
+.ads-copy {
+  margin: 0;
+  color: #d4d0c8;
+  font: 400 14px/1.45 Arial, "Liberation Sans", sans-serif;
+}
+
+.ads-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #353535;
+}
+
+.ads-nav-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ads-btn {
+  appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #606060;
+  border-radius: 6px;
+  background: #242424;
+  color: #f8f6f1;
+  font: 700 13px/1 Arial, "Liberation Sans", sans-serif;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+
+.ads-btn:hover {
+  border-color: #fbb03b;
+  color: #fbb03b;
+}
+
+.ads-btn[aria-pressed="true"] {
+  background: #fbb03b;
+  border-color: #fbb03b;
+  color: #101010;
+}
+
+.ads-btn[aria-pressed="true"]:hover {
+  background: #ffcb6c;
+  border-color: #ffcb6c;
+  color: #101010;
+}
+
+.ads-dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.ads-dot {
+  appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: #d4d0c8;
+  font: 400 12px/1 Arial, sans-serif;
+}
+
+.ads-dot:hover {
+  border-color: #fbb03b;
+}
+
+.ads-dot-pip {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #666666;
+}
+
+.ads-dot.ads-dot--active .ads-dot-pip {
+  background: #fbb03b;
+  width: 12px;
+  height: 12px;
+}
+
+.ads-btn:focus-visible,
+.ads-dot:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.ads-state-note {
+  color: #bdb8ae;
+  font: 700 12px/1.3 ui-monospace, "Liberation Mono", "DejaVu Sans Mono", monospace;
+  letter-spacing: 0.8px;
+}
+
+.ads-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ads-slide {
+    transition: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .ads-module {
+    padding: 14px;
+  }
+
+  .ads-title {
+    font-size: 19px;
+  }
+
+  .ads-counter {
+    margin-left: 0;
+  }
+
+  .ads-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ads-nav-group {
+    justify-content: space-between;
+  }
+
+  .ads-dots {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 360px) {
+  .ads-module {
+    padding: 12px;
+  }
+
+  .ads-btn {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+
+  .ads-sponsor {
+    font-size: 18px;
+  }
+
+  .ads-tagline {
+    font-size: 14px;
+  }
+
+  .ads-copy {
+    font-size: 13px;
+  }
+}

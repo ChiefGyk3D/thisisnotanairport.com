@@ -1,0 +1,482 @@
+{
+  "version": 1,
+  "packSize": 6,
+  "timezonePolicy": "local",
+  "packs": [
+    {
+      "id": "oy-vey-promised-lan",
+      "name": "Oy Vey Airways: Promised LAN and Christmas Eve Special",
+      "description": "Seasonal Oy Vey Airways charter featuring the Promised LAN and the Chinese-food Christmas Eve special.",
+      "activation": "date",
+      "window": {
+        "startMonth": 12,
+        "startDay": 24,
+        "endMonth": 12,
+        "endDay": 26
+      },
+      "flights": [
+        {
+          "id": "oy-613-promised-lan-express",
+          "airline": "Oy Vey Airways",
+          "flight": "OY  613",
+          "dest": "PROMISED LAN",
+          "gate": "LAN",
+          "status": "DHCP LEASED",
+          "fullDest": "The Promised LAN",
+          "fullStatus": "DHCP Leased",
+          "note": "Seasonal Oy Vey Airways trunk to the Promised LAN with zero packet guilt."
+        },
+        {
+          "id": "oy-1224-chinese-takeout",
+          "airline": "Oy Vey Airways",
+          "flight": "OY 1224",
+          "dest": "CHINESE TAKEOUT",
+          "gate": "WOK",
+          "status": "EXTRA SAUCE",
+          "fullDest": "Chinese-Food Christmas Eve Special",
+          "fullStatus": "Extra Sauce",
+          "note": "Annual Christmas Eve dinner service to General Tso Terminal with hot mustard."
+        },
+        {
+          "id": "oy-008-eight-crazy-hops",
+          "airline": "Oy Vey Airways",
+          "flight": "OY  008",
+          "dest": "EIGHT MORE HOPS",
+          "gate": "OIL",
+          "status": "STILL LIT",
+          "fullDest": "Eight More Network Hops",
+          "fullStatus": "Still Lit",
+          "note": "Fuel was only supposed to last one layover, yet the router stayed up eight nights."
+        },
+        {
+          "id": "oy-025-movie-matinee",
+          "airline": "Oy Vey Airways",
+          "flight": "OY  025",
+          "dest": "FIRST MATINEE",
+          "gate": "MOV",
+          "status": "NO SPOILERS",
+          "fullDest": "First Christmas Day Matinee",
+          "fullStatus": "No Spoilers",
+          "note": "Direct connection from lo mein to a quiet theater with nobody reading comments aloud."
+        },
+        {
+          "id": "oy-360-guilt-trip-nonstop",
+          "airline": "Oy Vey Airways",
+          "flight": "OY  360",
+          "dest": "MOTHER CALLING",
+          "gate": "MOM",
+          "status": "NO PRESSURE",
+          "fullDest": "You Never Call Anymore",
+          "fullStatus": "No Pressure",
+          "note": "You could have called before announcing your departure, but fine, sit in the dark."
+        },
+        {
+          "id": "oy-770-kosher-vlan",
+          "airline": "Oy Vey Airways",
+          "flight": "OY  770",
+          "dest": "KOSHER VLAN",
+          "gate": "V18",
+          "status": "SEPARATED",
+          "fullDest": "Kosher VLAN Separation",
+          "fullStatus": "Separated",
+          "note": "Milk packets and meat packets remain strictly isolated on separate trunks."
+        }
+      ]
+    },
+    {
+      "id": "festivus-spiritually-bankrupt",
+      "name": "Festivus Grievances and Spiritually Bankrupt Airlines",
+      "description": "Annual Festivus grievance departures operated by Spiritually Bankrupt Airlines.",
+      "activation": "date",
+      "window": {
+        "startMonth": 12,
+        "startDay": 22,
+        "endMonth": 12,
+        "endDay": 24
+      },
+      "flights": [
+        {
+          "id": "fst-1223-airing-grievances",
+          "airline": "Spiritually Bankrupt Airlines",
+          "flight": "FST  23",
+          "dest": "FESTIVUS POLE",
+          "gate": "AIR",
+          "status": "GRIEVANCES",
+          "fullDest": "Festivus Grievance Flight",
+          "fullStatus": "Airing of Grievances",
+          "note": "Passengers have a lot of problems with these people, and gate AIR is listening."
+        },
+        {
+          "id": "sba-001-feats-of-strength",
+          "airline": "Spiritually Bankrupt Airlines",
+          "flight": "SBA 001",
+          "dest": "THE LIVING ROOM",
+          "gate": "PIN",
+          "status": "WRESTLE DAD",
+          "fullDest": "Feats of Strength Arena",
+          "fullStatus": "Wrestle the Head of Household",
+          "note": "Boarding does not conclude until someone pins the gate agent."
+        },
+        {
+          "id": "sba-402-moral-overdraft",
+          "airline": "Spiritually Bankrupt Airlines",
+          "flight": "SBA 402",
+          "dest": "MORAL OVERDRAFT",
+          "gate": "FEE",
+          "status": "PAY FOR AIR",
+          "fullDest": "Spiritually Bankrupt Airlines Hub",
+          "fullStatus": "Pay for Cabin Air",
+          "note": "Spiritually Bankrupt Airlines charges extra for breathing, dignity, and carry-on remorse."
+        },
+        {
+          "id": "sba-099-basic-regret",
+          "airline": "Spiritually Bankrupt Airlines",
+          "flight": "SBA 099",
+          "dest": "MIDDLE SEAT 39B",
+          "gate": "B99",
+          "status": "NO RECLINE",
+          "fullDest": "Basic Regret Class Seat 39B",
+          "fullStatus": "No Recline",
+          "note": "Window shade costs twelve dollars and still only opens halfway."
+        },
+        {
+          "id": "sba-500-human-fund",
+          "airline": "Spiritually Bankrupt Airlines",
+          "flight": "SBA 500",
+          "dest": "THE HUMAN FUND",
+          "gate": "TAX",
+          "status": "MONEY FOR U",
+          "fullDest": "The Human Fund Donation Desk",
+          "fullStatus": "Money for People",
+          "note": "A donation has been made in your name to our luggage fee surcharge."
+        },
+        {
+          "id": "sba-999-holiday-spirit",
+          "airline": "Spiritually Bankrupt Airlines",
+          "flight": "SBA 999",
+          "dest": "HOLIDAY SPIRIT",
+          "gate": "Z00",
+          "status": "REPOSSESSED",
+          "fullDest": "Holiday Spirit",
+          "fullStatus": "Repossessed",
+          "note": "Spiritually Bankrupt Airlines sold your goodwill to a third-party broker."
+        }
+      ]
+    },
+    {
+      "id": "new-year-dev-null",
+      "name": "New Year Diversions to /dev/null",
+      "description": "Year-boundary diversion pack sending recycled resolutions and farewell essays straight to /dev/null.",
+      "activation": "date",
+      "window": {
+        "startMonth": 12,
+        "startDay": 29,
+        "endMonth": 1,
+        "endDay": 3
+      },
+      "flights": [
+        {
+          "id": "null-000-dev-null-express",
+          "airline": "IDGAF Airlines",
+          "flight": "NULL 000",
+          "dest": "/DEV/NULL",
+          "gate": "NUL",
+          "status": "DIVERTED",
+          "fullDest": "/dev/null",
+          "fullStatus": "Diverted",
+          "note": "All unsolicited year-end hot takes have been diverted directly to /dev/null."
+        },
+        {
+          "id": "null-202-new-year-gym",
+          "airline": "IDGAF Airlines",
+          "flight": "RES 101",
+          "dest": "NEW YEARS GYM",
+          "gate": "JAN",
+          "status": "QUIT JAN 12",
+          "fullDest": "New Year Gym Membership",
+          "fullStatus": "Abandoned by January 12",
+          "note": "Auto-renews monthly even though you stopped boarding after week two."
+        },
+        {
+          "id": "null-312-midnight-countdown",
+          "airline": "IDGAF Airlines",
+          "flight": "NYE 000",
+          "dest": "NEW ME SAME BS",
+          "gate": "000",
+          "status": "DIVERTED",
+          "fullDest": "New Year, Same Bullshit",
+          "fullStatus": "Diverted to /dev/null",
+          "note": "Same passenger, same eight-paragraph exit speech, new calendar year."
+        },
+        {
+          "id": "null-410-last-years-drama",
+          "airline": "IDGAF Airlines",
+          "flight": "BYE 365",
+          "dest": "/DEV/NULL BAY 2",
+          "gate": "BIT",
+          "status": "BIT BUCKET",
+          "fullDest": "/dev/null Terminal Bay 2",
+          "fullStatus": "Sent to Bit Bucket",
+          "note": "Baggage claim permanently redirected to the kernel bit bucket."
+        },
+        {
+          "id": "null-503-hangover-recovery",
+          "airline": "IDGAF Airlines",
+          "flight": "HNG 001",
+          "dest": "ELECTROLYTES",
+          "gate": "H2O",
+          "status": "DELAYED",
+          "fullDest": "Electrolytes and Quiet",
+          "fullStatus": "Delayed",
+          "note": "Cabin lights dimmed to zero percent by unanimous crew request."
+        },
+        {
+          "id": "null-999-unsubscribe-all",
+          "airline": "Spiritually Bankrupt Airlines",
+          "flight": "SBA 365",
+          "dest": "UNSUBSCRIBE ALL",
+          "gate": "EOF",
+          "status": "DISCARDED",
+          "fullDest": "Mass Unsubscribe to /dev/null",
+          "fullStatus": "Discarded",
+          "note": "Year-end farewell threads are redirected to /dev/null with zero bounce receipt."
+        }
+      ]
+    },
+    {
+      "id": "leap-day-limbo",
+      "name": "Leap Day Limbo",
+      "description": "February 29 special pack that only boards during leap years and disappears on March 1.",
+      "activation": "date",
+      "window": {
+        "startMonth": 2,
+        "startDay": 29,
+        "endMonth": 2,
+        "endDay": 29
+      },
+      "flights": [
+        {
+          "id": "leap-229-bonus-day-void",
+          "airline": "IDGAF Airlines",
+          "flight": "LEAP 229",
+          "dest": "/DEV/NULL FEB29",
+          "gate": "229",
+          "status": "EVERY 4 YRS",
+          "fullDest": "February 29 Void",
+          "fullStatus": "Every Four Years",
+          "note": "Only departs when the calendar admits it forgot six hours a year."
+        },
+        {
+          "id": "leap-004-calendar-bug",
+          "airline": "IDGAF Airlines",
+          "flight": "BUG 229",
+          "dest": "DATE PARSER",
+          "gate": "UTC",
+          "status": "CRASHED",
+          "fullDest": "Legacy Date Parser",
+          "fullStatus": "Crashed",
+          "note": "Half of enterprise billing just threw an unhandled exception."
+        },
+        {
+          "id": "leap-028-payroll-glitch",
+          "airline": "Spiritually Bankrupt Airlines",
+          "flight": "PAY 229",
+          "dest": "FREE WORK DAY",
+          "gate": "HR9",
+          "status": "UNPAID",
+          "fullDest": "Salaried Extra Work Day",
+          "fullStatus": "Unpaid",
+          "note": "Spiritually Bankrupt Airlines thanks salaried staff for donating February 29."
+        },
+        {
+          "id": "leap-400-gregorian-patch",
+          "airline": "Oy Vey Airways",
+          "flight": "OY  229",
+          "dest": "LEAP MONTH",
+          "gate": "ADR",
+          "status": "ADAR TWO",
+          "fullDest": "Second Month of Adar",
+          "fullStatus": "Adar II",
+          "note": "Oy Vey Airways laughs in lunisolar calendars that add an entire bonus month."
+        },
+        {
+          "id": "leap-500-cron-job-drift",
+          "airline": "IDGAF Airlines",
+          "flight": "CRN 229",
+          "dest": "CRON DAEMON",
+          "gate": "SYS",
+          "status": "SKIPPED",
+          "fullDest": "Monthly Cron Job",
+          "fullStatus": "Skipped",
+          "note": "Scheduled for the 29th of every month; please check back in four years."
+        },
+        {
+          "id": "leap-999-march-one-return",
+          "airline": "IDGAF Airlines",
+          "flight": "TMP 229",
+          "dest": "MARCH ONE",
+          "gate": "T04",
+          "status": "ON TIME",
+          "fullDest": "March First",
+          "fullStatus": "On Time",
+          "note": "Normal departure schedule resumes automatically at local midnight."
+        }
+      ]
+    },
+    {
+      "id": "april-fools-diversions",
+      "name": "April Fools Reroute to /dev/null",
+      "description": "Single-day April 1 diversion pack routing corporate pranks directly to /dev/null.",
+      "activation": "date",
+      "window": {
+        "startMonth": 4,
+        "startDay": 1,
+        "endMonth": 4,
+        "endDay": 1
+      },
+      "flights": [
+        {
+          "id": "fools-401-dev-null-direct",
+          "airline": "IDGAF Airlines",
+          "flight": "FOOL 401",
+          "dest": "/DEV/NULL",
+          "gate": "401",
+          "status": "NOT A JOKE",
+          "fullDest": "Direct Diversion to /dev/null",
+          "fullStatus": "Not a Joke",
+          "note": "Corporate brand prank accounts are boarded first and diverted straight to /dev/null."
+        },
+        {
+          "id": "fools-418-teapot-express",
+          "airline": "IDGAF Airlines",
+          "flight": "HTTP 418",
+          "dest": "I AM A TEAPOT",
+          "gate": "TEA",
+          "status": "STEEPING",
+          "fullDest": "HTTP 418 Teapot Terminal",
+          "fullStatus": "Steeping",
+          "note": "Refuses to brew coffee or entertain sincere April Fools press releases."
+        },
+        {
+          "id": "fools-001-brand-prank",
+          "airline": "Spiritually Bankrupt Airlines",
+          "flight": "SBA 401",
+          "dest": "FAKE PRODUCT",
+          "gate": "PR1",
+          "status": "CRINGE",
+          "fullDest": "Fake Product Launch",
+          "fullStatus": "Cringe",
+          "note": "Spiritually Bankrupt Airlines announces a joke seat fee that accidentally stays enabled."
+        },
+        {
+          "id": "fools-002-rfc-carrier",
+          "airline": "IDGAF Airlines",
+          "flight": "RFC 1149",
+          "dest": "PIGEON CARRIER",
+          "gate": "AVN",
+          "status": "HIGH LATENCY",
+          "fullDest": "IP Over Avian Carriers",
+          "fullStatus": "High Latency",
+          "note": "Packet loss increases sharply near airport breadcrumbs."
+        },
+        {
+          "id": "fools-003-sudo-rm-rf",
+          "airline": "IDGAF Airlines",
+          "flight": "RM   401",
+          "dest": "ROOT FILESYSTEM",
+          "gate": "SU0",
+          "status": "NO PRESERVE",
+          "fullDest": "Root Filesystem Reroute",
+          "fullStatus": "Permission Denied",
+          "note": "Flight canceled by safety interlock before takeoff."
+        },
+        {
+          "id": "fools-004-sincere-post",
+          "airline": "IDGAF Airlines",
+          "flight": "REAL 401",
+          "dest": "REAL NEWS DAY",
+          "gate": "SUS",
+          "status": "DOUBTFUL",
+          "fullDest": "Actual Announcement on April 1",
+          "fullStatus": "Doubtful",
+          "note": "Nobody believed your actual exit announcement today either."
+        }
+      ]
+    },
+    {
+      "id": "dev-null-overflow",
+      "name": "/dev/null Overflow Charter (Opt-In)",
+      "description": "Opt-in year-round diversion pack that only appears when manually previewed or selected.",
+      "activation": "opt-in",
+      "window": null,
+      "flights": [
+        {
+          "id": "null-100-bit-bucket",
+          "airline": "IDGAF Airlines",
+          "flight": "DEV 000",
+          "dest": "/DEV/NULL",
+          "gate": "N00",
+          "status": "DISCARDED",
+          "fullDest": "/dev/null Bit Bucket",
+          "fullStatus": "Discarded",
+          "note": "Opt-in overflow diversion for comments longer than the post they replied to."
+        },
+        {
+          "id": "null-101-stdout-void",
+          "airline": "IDGAF Airlines",
+          "flight": "DEV 001",
+          "dest": "SILENT REDIRECT",
+          "gate": "N01",
+          "status": "MUTED",
+          "fullDest": "Silent Stdout Redirect",
+          "fullStatus": "Muted",
+          "note": "Stdout and stderr merged cleanly into permanent silence."
+        },
+        {
+          "id": "null-102-black-hole-bgp",
+          "airline": "IDGAF Airlines",
+          "flight": "BGP 666",
+          "dest": "NULL ROUTE",
+          "gate": "AS0",
+          "status": "BLACKHOLED",
+          "fullDest": "BGP Null Route",
+          "fullStatus": "Blackholed",
+          "note": "Announced to every peer on earth with zero return path."
+        },
+        {
+          "id": "null-103-oy-vey-backup",
+          "airline": "Oy Vey Airways",
+          "flight": "OY  404",
+          "dest": "PROMISED LAN DR",
+          "gate": "613",
+          "status": "FAILOVER",
+          "fullDest": "Promised LAN Disaster Recovery",
+          "fullStatus": "Failover",
+          "note": "Secondary Oy Vey Airways route when the primary uplink gets dramatic."
+        },
+        {
+          "id": "null-104-spiritually-empty",
+          "airline": "Spiritually Bankrupt Airlines",
+          "flight": "SBA 404",
+          "dest": "ZERO REFUNDS",
+          "gate": "FEE",
+          "status": "FINAL SALE",
+          "fullDest": "Spiritually Bankrupt Refund Desk",
+          "fullStatus": "Final Sale",
+          "note": "Your complaint voucher expired six minutes before it was issued."
+        },
+        {
+          "id": "null-105-return-to-base",
+          "airline": "IDGAF Airlines",
+          "flight": "BASE 001",
+          "dest": "BASE SCHEDULE",
+          "gate": "A01",
+          "status": "RESTORED",
+          "fullDest": "Predictable Return to Base Schedule",
+          "fullStatus": "Restored",
+          "note": "Disable seasonal preview at any time to return immediately to the 48-flight base timetable."
+        }
+      ]
+    }
+  ]
+}

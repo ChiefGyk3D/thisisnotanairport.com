@@ -1,0 +1,397 @@
+/*
+ * Scoped styles for boarding pass export controls (issue #17).
+ * Matches ChiefGyk3D International (#FBB03B amber, charcoal, black, white, Barlow Condensed).
+ */
+
+@font-face {
+  font-family: Barlow;
+  src: url(BarlowCondensed_700Bold.ttf);
+}
+
+.export-panel,
+.export-panel * {
+  box-sizing: border-box;
+}
+
+.export-panel {
+  --export-gold: #fbb03b;
+  --export-gold-hover: #ffcb6c;
+  --export-ink: #101010;
+  --export-surface: #181818;
+  --export-well: #121212;
+  --export-card: #222222;
+  --export-border: #4a4a4a;
+  --export-text: #f8f6f1;
+  --export-muted: #c8c4bc;
+  width: 100%;
+  max-width: 880px;
+  margin: 16px auto 0;
+  padding: 20px;
+  background: var(--export-surface);
+  color: var(--export-text);
+  border: 1px solid var(--export-border);
+  border-top: 4px solid var(--export-gold);
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  font: 15px/1.45 Arial, Helvetica, sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.export-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.export-eyebrow {
+  font: 700 12px/1.2 monospace;
+  letter-spacing: 1.4px;
+  color: var(--export-gold);
+  text-transform: uppercase;
+}
+
+.export-panel .export-title {
+  margin: 2px 0 4px;
+  font: 700 32px/1 Barlow, Arial, sans-serif;
+  letter-spacing: 0.02em;
+  color: var(--export-text);
+}
+
+.export-panel .export-subtitle {
+  margin: 0;
+  font: 400 14px/1.45 Arial, Helvetica, sans-serif;
+  color: var(--export-muted);
+}
+
+/* Format switcher */
+.export-format-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.export-panel .export-format-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  height: auto;
+  min-height: 52px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1.5px solid var(--export-border);
+  background: var(--export-card);
+  color: var(--export-text);
+  font: 700 14px/1.2 Arial, Helvetica, sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.export-panel .export-format-btn:hover {
+  border-color: var(--export-gold);
+  color: var(--export-gold);
+}
+
+.export-panel .export-format-btn[aria-pressed='true'] {
+  background: var(--export-gold);
+  border-color: var(--export-gold);
+  color: var(--export-ink);
+}
+
+.export-format-name {
+  font: 700 18px/1.05 Barlow, Arial, sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.export-format-dims {
+  font: 700 12px/1.2 monospace;
+  letter-spacing: 0.6px;
+  opacity: 0.92;
+}
+
+/* Preview + personal details review */
+.export-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.export-preview-stage {
+  background: var(--export-well);
+  border: 1px solid var(--export-border);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.export-preview-badge {
+  align-self: flex-start;
+  font: 700 11px/1.2 monospace;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--export-gold);
+  background: #2b2214;
+  border: 1px solid var(--export-gold);
+  border-radius: 4px;
+  padding: 3px 8px;
+}
+
+.export-preview-canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  border: 1px solid #303030;
+  background: #0f0f0f;
+}
+
+.export-preview-story {
+  width: 220px;
+}
+
+.export-preview-feed {
+  width: 280px;
+}
+
+.export-preview-landscape {
+  width: 100%;
+}
+
+/* Personal details review box */
+.export-review {
+  background: var(--export-well);
+  border: 1px solid var(--export-border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.export-panel .export-review-title {
+  margin: 0;
+  font: 700 20px/1.1 Barlow, Arial, sans-serif;
+  letter-spacing: 0.03em;
+  color: var(--export-gold);
+}
+
+.export-panel .export-review-note {
+  margin: 0;
+  font: 400 13px/1.4 Arial, Helvetica, sans-serif;
+  color: var(--export-muted);
+}
+
+.export-review-list {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.export-review-item {
+  padding-top: 8px;
+  border-top: 1px dashed #343434;
+  min-width: 0;
+}
+
+.export-review-label {
+  margin: 0 0 2px;
+  font: 700 11px/1.2 monospace;
+  letter-spacing: 1px;
+  color: var(--export-muted);
+}
+
+.export-review-value {
+  margin: 0;
+  font: 600 14px/1.35 Arial, Helvetica, sans-serif;
+  color: var(--export-text);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.export-review-shareUrl .export-review-value {
+  font: 700 12px/1.35 monospace;
+  color: var(--export-gold);
+}
+
+.export-panel .export-privacy-pill {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #1d1a14;
+  border: 1px solid #6b5328;
+  font: 700 12px/1.35 monospace;
+  color: var(--export-text);
+}
+
+/* Action buttons */
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.export-panel .export-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 18px;
+  border-radius: 6px;
+  font: 700 15px/1.2 Arial, Helvetica, sans-serif;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.export-panel .export-btn[hidden] {
+  display: none;
+}
+
+.export-panel .export-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.export-panel .export-btn-primary {
+  background: var(--export-gold);
+  border: 1.5px solid var(--export-gold);
+  color: var(--export-ink);
+  font: 700 19px/1 Barlow, Arial, sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 11px 22px;
+}
+
+.export-panel .export-btn-primary:hover {
+  background: var(--export-gold-hover);
+  border-color: var(--export-gold-hover);
+  color: var(--export-ink);
+}
+
+.export-panel .export-btn-secondary {
+  background: var(--export-card);
+  border: 1.5px solid var(--export-border);
+  color: var(--export-text);
+}
+
+.export-panel .export-btn-secondary:hover {
+  border-color: var(--export-gold);
+  color: var(--export-gold);
+}
+
+.export-panel :focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.export-panel .export-status {
+  margin: 0;
+  min-height: 20px;
+  font: 700 13px/1.4 monospace;
+  color: var(--export-gold);
+  overflow-wrap: anywhere;
+}
+
+/* Visually hidden helper elements used for local download and clipboard fallback */
+.export-hidden-link {
+  display: none;
+}
+
+.export-sr-copy {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+@media (max-width: 760px) {
+  .export-panel {
+    padding: 14px;
+    gap: 14px;
+  }
+
+  .export-panel .export-title {
+    font-size: 28px;
+  }
+
+  .export-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .export-preview-story {
+    width: min(210px, 100%);
+  }
+
+  .export-preview-feed {
+    width: min(260px, 100%);
+  }
+
+  .export-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .export-panel .export-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .export-format-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 360px) {
+  .export-panel {
+    padding: 12px;
+  }
+
+  .export-panel .export-title {
+    font-size: 25px;
+  }
+
+  .export-panel .export-btn-primary {
+    font-size: 17px;
+    padding: 10px 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .export-panel,
+  .export-panel *,
+  .export-panel .export-btn,
+  .export-panel .export-format-btn {
+    transition: none;
+    animation: none;
+  }
+}
+
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  .export-panel {
+    display: none;
+  }
+}

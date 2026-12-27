@@ -1,0 +1,312 @@
+/* Scoped Terminal PA Player styles for ChiefGyk3D International.
+   Matches brand tokens (#FBB03B amber, charcoal, black, white),
+   WCAG AA+ contrast, 44px+ touch targets, responsive 320-1280px,
+   and prefers-reduced-motion safety. */
+
+.pa-console {
+  --pa-gold: var(--gold, #fbb03b);
+  --pa-gold-hover: #ffcb6c;
+  --pa-bg: #161616;
+  --pa-surface: #101010;
+  --pa-control-bg: #242424;
+  --pa-border: #505050;
+  --pa-text: #f8f6f1;
+  --pa-muted: #d2cec6;
+  --pa-ink-on-gold: #101010;
+
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--pa-border);
+  border-left: 4px solid var(--pa-gold);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #222222 0%, var(--pa-bg) 35%, #121212 100%);
+  color: var(--pa-text);
+  font-family: Arial, Helvetica, sans-serif;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.pa-console *,
+.pa-console *::before,
+.pa-console *::after {
+  box-sizing: border-box;
+}
+
+.pa-console.is-speaking {
+  border-color: var(--pa-gold);
+}
+
+.pa-console .pa-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #353535;
+}
+
+.pa-console .pa-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pa-console .pa-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--pa-gold);
+}
+
+.pa-console .pa-heading {
+  font-family: Barlow, "Arial Narrow", Arial, sans-serif;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--pa-gold);
+  text-transform: uppercase;
+}
+
+.pa-console .pa-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #6f6c66;
+  flex-shrink: 0;
+}
+
+.pa-console.is-enabled .pa-dot {
+  background: var(--pa-gold);
+}
+
+.pa-console.is-speaking .pa-dot {
+  background: var(--pa-gold);
+  box-shadow: 0 0 0 4px rgba(251, 176, 59, 0.28);
+  animation: pa-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pa-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.88);
+  }
+}
+
+.pa-console .pa-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #262626;
+  border: 1px solid #4a4a4a;
+  color: #ece8e0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pa-console .pa-status.is-speaking {
+  background: var(--pa-gold);
+  border-color: var(--pa-gold);
+  color: var(--pa-ink-on-gold);
+}
+
+.pa-console .pa-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pa-console .pa-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  height: auto;
+  padding: 8px 14px;
+  border: 1px solid #5c5c5c;
+  border-radius: 6px;
+  background: var(--pa-control-bg);
+  color: var(--pa-text);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.pa-console .pa-btn:hover:not(:disabled) {
+  border-color: var(--pa-gold);
+  color: var(--pa-gold);
+  background: #2c2c2c;
+}
+
+.pa-console .pa-btn:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.pa-console .pa-btn-toggle.is-enabled,
+.pa-console .pa-btn-toggle[aria-pressed="true"] {
+  background: var(--pa-gold);
+  border-color: var(--pa-gold);
+  color: var(--pa-ink-on-gold);
+}
+
+.pa-console .pa-btn-toggle.is-enabled:hover:not(:disabled),
+.pa-console .pa-btn-toggle[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--pa-gold-hover);
+  border-color: var(--pa-gold-hover);
+  color: var(--pa-ink-on-gold);
+}
+
+.pa-console .pa-btn:disabled {
+  background: #1b1b1b;
+  border-color: #3a3a3a;
+  color: #a09c94;
+  cursor: not-allowed;
+}
+
+.pa-console .pa-transcript-wrap {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  border: 1px solid #303030;
+  background: var(--pa-surface);
+}
+
+.pa-console .pa-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  color: var(--pa-muted);
+}
+
+.pa-console .pa-title {
+  font-weight: 700;
+  color: var(--pa-gold);
+}
+
+.pa-console .pa-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pa-console .pa-badge-flight {
+  background: #232323;
+  border: 1px solid #595959;
+  color: var(--pa-text);
+}
+
+.pa-console .pa-badge-rare {
+  background: #3b2a0a;
+  border: 1px solid var(--pa-gold);
+  color: #ffd27d;
+}
+
+.pa-console .pa-mode-note {
+  margin-left: auto;
+  color: var(--pa-muted);
+}
+
+.pa-console .pa-transcript {
+  margin: 0;
+  color: var(--pa-text);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.pa-console .pa-hidden {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .pa-console {
+    padding: 12px;
+  }
+
+  .pa-console .pa-header {
+    align-items: stretch;
+  }
+
+  .pa-console .pa-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .pa-console .pa-btn {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+
+  .pa-console .pa-mode-note {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  .pa-console {
+    padding: 10px;
+  }
+
+  .pa-console .pa-heading {
+    font-size: 19px;
+  }
+
+  .pa-console .pa-btn {
+    font-size: 13px;
+    padding: 8px 6px;
+  }
+
+  .pa-console .pa-transcript {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pa-console.is-speaking .pa-dot {
+    animation: none;
+  }
+
+  .pa-console .pa-btn {
+    transition: none;
+  }
+}
+
+@media print {
+  .pa-console {
+    display: none;
+  }
+}
