@@ -30,10 +30,10 @@ button svg{width:20px}
 .field{display:flex;gap:.16cqw}
 .field:nth-child(3){color:var(--gold)}
 .tile{flex:1;position:relative;height:3.65cqw;perspective:100px;box-shadow:0 1px 2px #000;white-space:pre}
-.tile i{position:absolute;inset:0;text-align:center;background:linear-gradient(#404040,#303030 48%,#101010 49%,#141414 51%,#252525 52%,#323232);border-radius:.27cqw;font:normal 2.87cqw/3.65cqw Barlow;text-shadow:0 1px 1px #000;backface-visibility:hidden}
-.tile:after{content:"";position:absolute;inset:49% 0 auto;height:1px;background:#0006}
-.top{clip-path:inset(0 0 50%);transform-origin:center}
-.bottom{clip-path:inset(50% 0 0);transform-origin:center}
+.tile i{position:absolute;inset:0;text-align:center;background:linear-gradient(#404040,#303030 48%,#101010 49%,#141414 51%,#252525 52%,#323232);border-radius:.27cqw;font:normal 2.87cqw/3.65cqw Barlow;text-shadow:0 1px 1px #000;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.tile:after{content:"";position:absolute;inset:49% 0 auto;height:1px;background:#0006;pointer-events:none}
+.top{clip-path:inset(0 0 50%);transform-origin:center;will-change:transform}
+.bottom{clip-path:inset(50% 0 0);transform-origin:center;will-change:transform}
 .controls{padding:1.1cqw 0;gap:8px;color:#bbb;font-size:12px}
 #dots{display:flex;gap:6px;margin:0 auto 0 8px}
 #dots i{width:7px;height:7px;background:#535353;border-radius:50%}
@@ -73,6 +73,7 @@ footer{flex-direction:column;font-size:14px;padding:22px 0}
 strong{font-size:20px}
 #leave{width:100%;justify-content:center}
 }
+@media(prefers-reduced-motion:reduce){.top,.bottom{display:none}}
 @media print{main,dialog button,dialog a{display:none}dialog,dialog *{color:black!important;background:white!important}dialog::backdrop{background:white}}
 #pause.play:before{content:"";border:7px solid transparent;border-left:11px solid currentColor;border-right:0}
 @media(max-width:760px){
