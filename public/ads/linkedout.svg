@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-labelledby="t-linkedout d-linkedout">
+  <title id="t-linkedout">LinkedOut Parody Advertisement</title>
+  <desc id="d-linkedout">Parody airport poster for LinkedOut: Thrilled to announce I am leaving this thread forever.</desc>
+  <defs>
+    <linearGradient id="lo-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#24201a"/>
+      <stop offset="60%" stop-color="#141414"/>
+      <stop offset="100%" stop-color="#0d0d0d"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="#0f0f0f"/>
+  <rect x="14" y="14" width="772" height="422" rx="14" fill="url(#lo-bg)" stroke="#4f463a" stroke-width="2"/>
+  <rect x="14" y="14" width="772" height="10" rx="4" fill="#fbb03b"/>
+  <text x="44" y="58" fill="#fbb03b" font-family="ui-monospace, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="14" font-weight="700" letter-spacing="2">/// EXECUTIVE LOUNGE  /  THOUGHT LEADERSHIP</text>
+  <rect x="614" y="38" width="144" height="28" rx="4" fill="#fbb03b"/>
+  <text x="686" y="57" fill="#101010" text-anchor="middle" font-family="ui-monospace, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="13" font-weight="700" letter-spacing="1.5">PARODY AD</text>
+
+  <text x="44" y="146" fill="#f8f6f1" font-family="Impact, 'Arial Narrow', 'Liberation Sans Narrow', Arial, sans-serif" font-size="62" font-weight="700" letter-spacing="1">LINKED<tspan fill="#fbb03b">OUT</tspan></text>
+  <text x="44" y="190" fill="#fbb03b" font-family="Arial, 'Liberation Sans', sans-serif" font-size="22" font-weight="700">Thrilled to announce I am leaving</text>
+  <text x="44" y="218" fill="#fbb03b" font-family="Arial, 'Liberation Sans', sans-serif" font-size="22" font-weight="700">this thread forever.</text>
+  <text x="44" y="256" fill="#d8d4cc" font-family="Arial, 'Liberation Sans', sans-serif" font-size="18">What missing my flight taught me about</text>
+  <text x="44" y="282" fill="#d8d4cc" font-family="Arial, 'Liberation Sans', sans-serif" font-size="18">B2B SaaS synergy and resilience. Agree?</text>
+
+  <rect x="44" y="306" width="356" height="44" rx="6" fill="#1d1d1d" stroke="#fbb03b" stroke-width="2"/>
+  <text x="222" y="334" fill="#f8f6f1" text-anchor="middle" font-family="ui-monospace, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" letter-spacing="1.2">12X DISRUPTOR  /  #GRINDSET</text>
+
+  <g transform="translate(528, 96)">
+    <rect x="0" y="0" width="230" height="260" rx="12" fill="#191919" stroke="#505050" stroke-width="2"/>
+    <rect x="22" y="22" width="96" height="84" rx="12" fill="#fbb03b"/>
+    <text x="70" y="79" fill="#101010" text-anchor="middle" font-family="Impact, 'Arial Narrow', Arial, sans-serif" font-size="44" font-weight="700">out</text>
+    <text x="132" y="54" fill="#f8f6f1" font-family="ui-monospace, 'Liberation Mono', monospace" font-size="14" font-weight="700">HUMBLE</text>
+    <text x="132" y="76" fill="#fbb03b" font-family="ui-monospace, 'Liberation Mono', monospace" font-size="14" font-weight="700">BRAG</text>
+    <text x="132" y="98" fill="#bdb8ae" font-family="ui-monospace, 'Liberation Mono', monospace" font-size="12">1ST DEG</text>
+
+    <rect x="28" y="190" width="32" height="36" rx="3" fill="#4f4f4f"/>
+    <rect x="74" y="168" width="32" height="58" rx="3" fill="#8b6528"/>
+    <rect x="120" y="142" width="32" height="84" rx="3" fill="#fbb03b"/>
+    <rect x="166" y="220" width="32" height="6" rx="2" fill="#f8f6f1"/>
+    <line x1="22" y1="228" x2="206" y2="228" stroke="#666" stroke-width="2"/>
+    <text x="88" y="248" fill="#fbb03b" text-anchor="middle" font-family="ui-monospace, 'Liberation Mono', monospace" font-size="12" font-weight="700">EGO +420%</text>
+    <text x="176" y="248" fill="#d8d4cc" text-anchor="middle" font-family="ui-monospace, 'Liberation Mono', monospace" font-size="12" font-weight="700">CARES 0%</text>
+  </g>
+
+  <line x1="44" y1="386" x2="756" y2="386" stroke="#363636" stroke-width="1.5"/>
+  <text x="44" y="414" fill="#bdb8ae" font-family="ui-monospace, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="13" letter-spacing="1.2">FICTIONAL SPONSOR  /  ZERO TRACKING  /  CHIEFGYK3D INTERNATIONAL</text>
+</svg>

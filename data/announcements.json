@@ -1,0 +1,946 @@
+{
+  "schema_version": 1,
+  "airline": "IDGAF Airlines",
+  "airport": "ChiefGyk3D International",
+  "defaults": {
+    "voice": "af_heart",
+    "speed": 0.94,
+    "sample_rate_hz": 24000,
+    "target_lufs": -16.0,
+    "true_peak_dbtp": -1.5,
+    "loudness_range_lu": 11.0,
+    "pa_effect": {
+      "enabled": true,
+      "highpass_hz": 300,
+      "lowpass_hz": 3400,
+      "aecho": "0.8:0.88:42|95:0.18|0.09"
+    },
+    "mp3_bitrate": "64k",
+    "aac_bitrate": "64k"
+  },
+  "playback": {
+    "interval_seconds": {
+      "min": 45,
+      "max": 90
+    },
+    "no_repeat_until_exhausted": true,
+    "rare_pool_chance": 0.05,
+    "chime_pause_ms": 250
+  },
+  "chime": {
+    "id": "pa-chime",
+    "description": "Original four-note airport PA announcement chime (G4-B4-D5-G5 soft harmonic bell) followed by a brief pause before speech.",
+    "frequencies_hz": [392.0, 493.88, 587.33, 783.99],
+    "duration_ms": 1180,
+    "post_pause_ms": 250,
+    "sample_rate_hz": 16000,
+    "files": {
+      "wav": "audio/chime.wav",
+      "mp3": "audio/chime.mp3",
+      "m4a": "audio/chime.m4a"
+    }
+  },
+  "announcements": [
+    {
+      "id": "pa-01-welcome",
+      "number": 1,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "welcome_announcement",
+      "title": "Welcome Announcement",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Welcome to Chief Geeked International Airport, home of I Don't Give A Fuck Airlines. We understand that you have a choice when it comes to announcing your departure, and we sincerely wish you had exercised that choice elsewhere.",
+      "tts_text": "Welcome to Chief Geeked International Airport, home of I Don't Give A Fuck Airlines. We understand that you have a choice when it comes to announcing your departure, and we sincerely wish you had exercised that choice elsewhere.",
+      "pronunciation_notes": "Read warmly like a flagship hub welcome greeting; keep zero ironic inflection on the airline name.",
+      "files": {
+        "mp3": "audio/pa-01-welcome.mp3",
+        "m4a": "audio/pa-01-welcome.m4a"
+      }
+    },
+    {
+      "id": "pa-02-final-boarding",
+      "number": 2,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "stfu_69_fuck_off",
+      "title": "Final Boarding Call",
+      "flight_code": "STFU 69",
+      "schedule_id": "stfu-69-fuck-off",
+      "gate": "F69",
+      "transcript": "This is the final boarding call for flight Sierra Tango Foxtrot Uniform sixty-nine, with nonstop service to Fuck Off. Passengers are reminded that boarding began approximately seventeen fucking paragraphs ago.",
+      "tts_text": "This is the final boarding call for flight Sierra Tango Foxtrot Uniform sixty-nine, with nonstop service to Fuck Off. Passengers are reminded that boarding began approximately seventeen fucking paragraphs ago.",
+      "pronunciation_notes": "Deliver NATO phonetics Sierra Tango Foxtrot Uniform sixty-nine crisply and evenly, like a routine gate close.",
+      "files": {
+        "mp3": "audio/pa-02-final-boarding.mp3",
+        "m4a": "audio/pa-02-final-boarding.m4a"
+      }
+    },
+    {
+      "id": "pa-03-emotional-baggage",
+      "number": 3,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "excess_emotional_baggage",
+      "title": "Emotional Baggage",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Passengers traveling with emotional baggage are reminded that our maximum allowance is twenty-three kilograms. If your baggage exceeds the maximum takeoff weight of a Boeing seven forty-seven, please consult a licensed therapist before proceeding.",
+      "tts_text": "Passengers traveling with emotional baggage are reminded that our maximum allowance is twenty-three kilograms. If your baggage exceeds the maximum takeoff weight of a Boeing seven forty-seven, please consult a licensed therapist before proceeding.",
+      "pronunciation_notes": "Keep a polite baggage-policy tone on twenty-three kilograms and Boeing seven forty-seven.",
+      "files": {
+        "mp3": "audio/pa-03-emotional-baggage.mp3",
+        "m4a": "audio/pa-03-emotional-baggage.m4a"
+      }
+    },
+    {
+      "id": "pa-04-lost-and-found",
+      "number": 4,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "abandoned_opinion_b12",
+      "title": "Lost and Found",
+      "flight_code": "BYE 420",
+      "schedule_id": "bye-420-nobody-asked",
+      "gate": "B12",
+      "transcript": "Would the passenger who left their unsolicited opinion at Gate B twelve please return to collect it? We have attempted to locate someone who gives a shit. Unfortunately, our search has been unsuccessful.",
+      "tts_text": "Would the passenger who left their unsolicited opinion at Gate B twelve please return to collect it? We have attempted to locate someone who gives a shit. Unfortunately, our search has been unsuccessful.",
+      "pronunciation_notes": "Use gentle rising courtesy intonation on the opening question and genuine regret on Unfortunately.",
+      "files": {
+        "mp3": "audio/pa-04-lost-and-found.mp3",
+        "m4a": "audio/pa-04-lost-and-found.m4a"
+      }
+    },
+    {
+      "id": "pa-05-security-screening",
+      "number": 5,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "security_screening",
+      "title": "Security Screening",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "The Transportation Shitposting Administration would like to remind passengers that concentrated bullshit is limited to one hundred milliliters per container. Several passengers have already exceeded their allowance simply by opening their mouths.",
+      "tts_text": "The Transportation Shitposting Administration would like to remind passengers that concentrated bullshit is limited to one hundred milliliters per container. Several passengers have already exceeded their allowance simply by opening their mouths.",
+      "pronunciation_notes": "Deliver identically to a standard liquids-and-gels checkpoint reminder.",
+      "files": {
+        "mp3": "audio/pa-05-security-screening.mp3",
+        "m4a": "audio/pa-05-security-screening.m4a"
+      }
+    },
+    {
+      "id": "pa-06-unexpected-delays",
+      "number": 6,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "unexpected_delays",
+      "title": "Unexpected Delays",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "We regret to inform passengers that all flights to Common Sense have been indefinitely suspended due to insufficient demand.",
+      "tts_text": "We regret to inform passengers that all flights to Common Sense have been indefinitely suspended due to insufficient demand.",
+      "pronunciation_notes": "Short, matter-of-fact operations notice with calm corporate regret.",
+      "files": {
+        "mp3": "audio/pa-06-unexpected-delays.mp3",
+        "m4a": "audio/pa-06-unexpected-delays.m4a"
+      }
+    },
+    {
+      "id": "pa-07-linux-passengers",
+      "number": 7,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "linux_passengers",
+      "title": "Linux Passengers",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Attention passengers traveling aboard Arch Linux Airways. We are aware that you use Arch, by the way. You have informed our check-in staff, security personnel, flight attendants, and several completely unrelated families in the food court.",
+      "tts_text": "Attention passengers traveling aboard Arch Linux Airways. We are aware that you use Arch, by the way. You have informed our check-in staff, security personnel, flight attendants, and several completely unrelated families in the food court.",
+      "pronunciation_notes": "Keep a patient, weary customer-service cadence on by the way and food court.",
+      "files": {
+        "mp3": "audio/pa-07-linux-passengers.mp3",
+        "m4a": "audio/pa-07-linux-passengers.m4a"
+      }
+    },
+    {
+      "id": "pa-08-artificial-intelligence",
+      "number": 8,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "artificial_intelligence",
+      "title": "Artificial Intelligence",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": "A12",
+      "transcript": "Would the passenger claiming that artificial intelligence has destroyed critical thinking please return to Gate A twelve? You appear to have commented on a twelve-minute video approximately six seconds after it began.",
+      "tts_text": "Would the passenger claiming that artificial intelligence has destroyed critical thinking please return to Gate A twelve? You appear to have commented on a twelve-minute video approximately six seconds after it began.",
+      "pronunciation_notes": "Read Gate A twelve and twelve-minute video evenly with zero smirk.",
+      "files": {
+        "mp3": "audio/pa-08-artificial-intelligence.mp3",
+        "m4a": "audio/pa-08-artificial-intelligence.m4a"
+      }
+    },
+    {
+      "id": "pa-09-frequent-fucker-rewards",
+      "number": 9,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "frequent_fucker_rewards",
+      "title": "Frequent Fucker Rewards",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Welcome back to our Frequent Fucker Rewards members. We understand that your previous departure was supposed to be permanent. Nevertheless, we have taken the liberty of saving your usual seat.",
+      "tts_text": "Welcome back to our Frequent Fucker Rewards members. We understand that your previous departure was supposed to be permanent. Nevertheless, we have taken the liberty of saving your usual seat.",
+      "pronunciation_notes": "Warm loyalty-program hospitality tone on Welcome back and Nevertheless.",
+      "files": {
+        "mp3": "audio/pa-09-frequent-fucker-rewards.mp3",
+        "m4a": "audio/pa-09-frequent-fucker-rewards.m4a"
+      }
+    },
+    {
+      "id": "pa-10-connecting-flights",
+      "number": 10,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "connecting_flights",
+      "title": "Connecting Flights",
+      "flight_code": "FAFO 666",
+      "schedule_id": "fafo-666-find-out",
+      "gate": "C04",
+      "transcript": "Passengers connecting from Fuck Around to Find Out are advised that their connecting flight is now boarding. Please note that the consequences of your actions are included in the price of your original ticket.",
+      "tts_text": "Passengers connecting from Fuck Around to Find Out are advised that their connecting flight is now boarding. Please note that the consequences of your actions are included in the price of your original ticket.",
+      "pronunciation_notes": "Read Fuck Around and Find Out as ordinary airport city names.",
+      "files": {
+        "mp3": "audio/pa-10-connecting-flights.mp3",
+        "m4a": "audio/pa-10-connecting-flights.m4a"
+      }
+    },
+    {
+      "id": "pa-11-medical-assistance",
+      "number": 11,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "medical_assistance",
+      "title": "Medical Assistance",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": "C14",
+      "transcript": "Would a qualified medical professional please report to Gate C fourteen? A passenger has encountered an opinion different from their own and appears to be experiencing a catastrophic failure of the central nervous system.",
+      "tts_text": "Would a qualified medical professional please report to Gate C fourteen? A passenger has encountered an opinion different from their own and appears to be experiencing a catastrophic failure of the central nervous system.",
+      "pronunciation_notes": "Calm, urgent-yet-composed paging voice matching a real terminal medical page.",
+      "files": {
+        "mp3": "audio/pa-11-medical-assistance.mp3",
+        "m4a": "audio/pa-11-medical-assistance.m4a"
+      }
+    },
+    {
+      "id": "pa-12-airport-security",
+      "number": 12,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "airport_security",
+      "title": "Airport Security",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "For your safety and security, please do not leave your children, luggage, or unsubstantiated claims unattended. Unattended claims will be collected, fact-checked, and publicly embarrassed.",
+      "tts_text": "For your safety and security, please do not leave your children, luggage, or unsubstantiated claims unattended. Unattended claims will be collected, fact-checked, and publicly embarrassed.",
+      "pronunciation_notes": "Deliver with standard federal-terminal security-loop formality.",
+      "files": {
+        "mp3": "audio/pa-12-airport-security.mp3",
+        "m4a": "audio/pa-12-airport-security.m4a"
+      }
+    },
+    {
+      "id": "pa-13-customer-service",
+      "number": 13,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "customer_service",
+      "title": "Customer Service",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Your opinion is very important to us. Unfortunately, all of our customer service representatives are currently assisting passengers with significantly more interesting problems. Your estimated wait time is approximately eight hundred and forty-seven fucking years.",
+      "tts_text": "Your opinion is very important to us. Unfortunately, all of our customer service representatives are currently assisting passengers with significantly more interesting problems. Your estimated wait time is approximately eight hundred and forty-seven fucking years.",
+      "pronunciation_notes": "Classic call-center reassurance tone throughout the entire wait-time estimate.",
+      "files": {
+        "mp3": "audio/pa-13-customer-service.mp3",
+        "m4a": "audio/pa-13-customer-service.m4a"
+      }
+    },
+    {
+      "id": "pa-14-flight-cancellation",
+      "number": 14,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "shortage_of_fucks",
+      "title": "Flight Cancellation",
+      "flight_code": "BYE 420",
+      "schedule_id": "bye-420-nobody-asked",
+      "gate": "B12",
+      "transcript": "We regret to announce that today's scheduled flight to Nobody Asked has been canceled. Upon further investigation, our operations team determined that nobody actually fucking asked.",
+      "tts_text": "We regret to announce that today's scheduled flight to Nobody Asked has been canceled. Upon further investigation, our operations team determined that nobody actually fucking asked.",
+      "pronunciation_notes": "Read Nobody Asked as a destination name; keep operations-team phrasing completely straight.",
+      "files": {
+        "mp3": "audio/pa-14-flight-cancellation.mp3",
+        "m4a": "audio/pa-14-flight-cancellation.m4a"
+      }
+    },
+    {
+      "id": "pa-15-adhd-airlines",
+      "number": 15,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "adhd_airlines",
+      "title": "ADHD Airlines",
+      "flight_code": "ADHD 001",
+      "schedule_id": "adhd-001-the-kitchen",
+      "gate": "K01",
+      "transcript": "Attention passengers traveling aboard flight A D H D one-oh-one to the kitchen. Your departure has been delayed while the captain attempts to remember what the fuck he went in there for.",
+      "tts_text": "Attention passengers traveling aboard flight A. D. H. D. one-oh-one to the kitchen. Your departure has been delayed while the captain attempts to remember what the fuck he went in there for.",
+      "pronunciation_notes": "Pronounce A D H D as four distinct letters and one-oh-one smoothly as a flight number.",
+      "files": {
+        "mp3": "audio/pa-15-adhd-airlines.mp3",
+        "m4a": "audio/pa-15-adhd-airlines.m4a"
+      }
+    },
+    {
+      "id": "pa-16-oy-vey-airways",
+      "number": 16,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "oy_vey_airways",
+      "title": "Oy Vey Airways",
+      "flight_code": "OY  018",
+      "schedule_id": "oy-018-promised-lan",
+      "gate": "613",
+      "transcript": "Oy Vey Airways is pleased to announce boarding for flight six thirteen to the Promised LAN. Passengers are reminded that the estimated travel time is forty years, despite the destination being within reasonably convenient walking distance.",
+      "tts_text": "Oy Vey Airways is pleased to announce boarding for flight six thirteen to the Promised Lan. Passengers are reminded that the estimated travel time is forty years, despite the destination being within reasonably convenient walking distance.",
+      "pronunciation_notes": "Pronounce Promised LAN as a rhyme with land without the final d (Promised Lan), not L. A. N.",
+      "files": {
+        "mp3": "audio/pa-16-oy-vey-airways.mp3",
+        "m4a": "audio/pa-16-oy-vey-airways.m4a"
+      }
+    },
+    {
+      "id": "pa-17-priority-boarding",
+      "number": 17,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "priority_boarding_opinions",
+      "title": "Priority Boarding",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "We will now begin priority boarding for passengers traveling with small children, passengers requiring special assistance, and passengers who have been following this account for years and apparently believe that constitutes a fucking shareholder agreement.",
+      "tts_text": "We will now begin priority boarding for passengers traveling with small children, passengers requiring special assistance, and passengers who have been following this account for years and apparently believe that constitutes a fucking shareholder agreement.",
+      "pronunciation_notes": "Maintain identical polite gate-boarding pacing across all three boarding groups.",
+      "files": {
+        "mp3": "audio/pa-17-priority-boarding.mp3",
+        "m4a": "audio/pa-17-priority-boarding.m4a"
+      }
+    },
+    {
+      "id": "pa-18-weather-advisory",
+      "number": 18,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "weather_advisory",
+      "title": "Weather Advisory",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Our meteorological department has issued a severe weather advisory for the comment section. We are currently experiencing heavy precipitation consisting entirely of grown adults crying over absolutely fucking nothing.",
+      "tts_text": "Our meteorological department has issued a severe weather advisory for the comment section. We are currently experiencing heavy precipitation consisting entirely of grown adults crying over absolutely fucking nothing.",
+      "pronunciation_notes": "Smooth, authoritative broadcast-weather cadence on meteorological and precipitation.",
+      "files": {
+        "mp3": "audio/pa-18-weather-advisory.mp3",
+        "m4a": "audio/pa-18-weather-advisory.m4a"
+      }
+    },
+    {
+      "id": "pa-19-cybersecurity-advisory",
+      "number": 19,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "cybersecurity_advisory",
+      "title": "Cybersecurity Advisory",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Passengers are reminded never to share their boarding passes, passwords, or multifactor authentication codes with strangers. Especially the gentleman wearing a conference badge who just offered you a free USB drive in the parking lot.",
+      "tts_text": "Passengers are reminded never to share their boarding passes, passwords, or multifactor authentication codes with strangers. Especially the gentleman wearing a conference badge who just offered you a free U. S. B. drive in the parking lot.",
+      "pronunciation_notes": "Spell out U. S. B. cleanly; read parking lot with polite concern.",
+      "files": {
+        "mp3": "audio/pa-19-cybersecurity-advisory.mp3",
+        "m4a": "audio/pa-19-cybersecurity-advisory.m4a"
+      }
+    },
+    {
+      "id": "pa-20-final-announcement",
+      "number": 20,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "final_announcement",
+      "title": "The Final Announcement",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "On behalf of the captain, the entire cabin crew, and absolutely nobody who requested an explanation, we would like to thank you for flying I Don't Give A Fuck Airlines. Please ensure that you have collected all personal belongings, emotional baggage, and remaining fragments of your dignity before leaving the aircraft. And once again, from the bottom of our hearts, have a pleasant fucking day.",
+      "tts_text": "On behalf of the captain, the entire cabin crew, and absolutely nobody who requested an explanation, we would like to thank you for flying I Don't Give A Fuck Airlines. Please ensure that you have collected all personal belongings, emotional baggage, and remaining fragments of your dignity before leaving the aircraft. And once again, from the bottom of our hearts, have a pleasant fucking day.",
+      "pronunciation_notes": "Deliver with genuine post-landing cabin-crew warmth all the way through the final phrase.",
+      "files": {
+        "mp3": "audio/pa-20-final-announcement.mp3",
+        "m4a": "audio/pa-20-final-announcement.m4a"
+      }
+    },
+    {
+      "id": "pa-21-missing-father",
+      "number": 21,
+      "pool": "rare",
+      "weight": 4,
+      "topic": "missing_father",
+      "title": "The Missing Father",
+      "flight_code": "DAD 001",
+      "schedule_id": "dad-001-the-milk-aisle",
+      "gate": "M01",
+      "transcript": "Would the father of the gentleman currently arguing in the comment section please report to the information desk? Your son has been waiting for you to return with the milk since nineteen ninety-eight.",
+      "tts_text": "Would the father of the gentleman currently arguing in the comment section please report to the information desk? Your son has been waiting for you to return with the milk since nineteen ninety-eight.",
+      "pronunciation_notes": "Calm, helpful courtesy-desk page; read nineteen ninety-eight smoothly.",
+      "files": {
+        "mp3": "audio/pa-21-missing-father.mp3",
+        "m4a": "audio/pa-21-missing-father.m4a"
+      }
+    },
+    {
+      "id": "pa-22-def-con-special",
+      "number": 22,
+      "pool": "rare",
+      "weight": 4,
+      "topic": "def_con_special",
+      "title": "DEF CON Special",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Attention passengers returning from DEF CON. Our complimentary airport wireless network is currently broadcasting from approximately forty-seven different locations. Only one of them belongs to us. Good fucking luck.",
+      "tts_text": "Attention passengers returning from Def Con. Our complimentary airport wireless network is currently broadcasting from approximately forty-seven different locations. Only one of them belongs to us. Good fucking luck.",
+      "pronunciation_notes": "Pronounce DEF CON as Def Con (two words, not spelled out); deliver Good fucking luck like a polite send-off.",
+      "files": {
+        "mp3": "audio/pa-22-def-con-special.mp3",
+        "m4a": "audio/pa-22-def-con-special.m4a"
+      }
+    },
+    {
+      "id": "pa-23-microsoft-advisory",
+      "number": 23,
+      "pool": "rare",
+      "weight": 4,
+      "topic": "microsoft_advisory",
+      "title": "Microsoft Advisory",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Passengers traveling aboard Microsoft Airlines are advised that their aircraft will restart in fifteen minutes to complete important updates. Unfortunately, selecting remind me later will have absolutely no effect.",
+      "tts_text": "Passengers traveling aboard Microsoft Airlines are advised that their aircraft will restart in fifteen minutes to complete important updates. Unfortunately, selecting remind me later will have absolutely no effect.",
+      "pronunciation_notes": "Even, reassuring in-flight advisory tone on restart in fifteen minutes and remind me later.",
+      "files": {
+        "mp3": "audio/pa-23-microsoft-advisory.mp3",
+        "m4a": "audio/pa-23-microsoft-advisory.m4a"
+      }
+    },
+    {
+      "id": "pa-24-the-homelab",
+      "number": 24,
+      "pool": "rare",
+      "weight": 4,
+      "topic": "the_homelab",
+      "title": "The Homelab",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Would the passenger attempting to bring a forty-two unit server rack aboard the aircraft as a personal item please report to security? We understand that you are saving money by self-hosting. Your credit card statement suggests otherwise.",
+      "tts_text": "Would the passenger attempting to bring a forty-two unit server rack aboard the aircraft as a personal item please report to security? We understand that you are saving money by self-hosting. Your credit card statement suggests otherwise.",
+      "pronunciation_notes": "Dry, understated security-desk voice; slight natural pause before Your credit card statement suggests otherwise.",
+      "files": {
+        "mp3": "audio/pa-24-the-homelab.mp3",
+        "m4a": "audio/pa-24-the-homelab.m4a"
+      }
+    },
+    {
+      "id": "pa-25-management",
+      "number": 25,
+      "pool": "rare",
+      "weight": 1,
+      "topic": "management",
+      "title": "Management",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "The airport management team would like to address recent allegations that this entire facility was constructed in response to a single individual announcing their departure on social media. Those allegations are entirely accurate. We will be taking no further questions.",
+      "tts_text": "The airport management team would like to address recent allegations that this entire facility was constructed in response to a single individual announcing their departure on social media. Those allegations are entirely accurate. We will be taking no further questions.",
+      "pronunciation_notes": "Ultra-rare crown-jewel announcement (weight 1 of 18 in 5% rare pool, ~0.28% overall). Crisp corporate press-statement delivery.",
+      "files": {
+        "mp3": "audio/pa-25-management.mp3",
+        "m4a": "audio/pa-25-management.m4a"
+      }
+    },
+    {
+      "id": "pa-26-linkedin-premium",
+      "number": 26,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "linkedin_premium",
+      "title": "LinkedIn Premium",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Would the gentleman currently standing on a chair in the departure lounge explaining how missing his flight taught him seven valuable lessons about business-to-business sales please sit the fuck down?",
+      "tts_text": "Would the gentleman currently standing on a chair in the departure lounge explaining how missing his flight taught him seven valuable lessons about business-to-business sales please sit the fuck down?",
+      "pronunciation_notes": "Weary, ultra-polite lounge-attendant delivery all the way through please sit the fuck down.",
+      "files": {
+        "mp3": "audio/pa-26-linkedin-premium.mp3",
+        "m4a": "audio/pa-26-linkedin-premium.m4a"
+      }
+    },
+    {
+      "id": "pa-27-main-character-syndrome",
+      "number": 27,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "main_character_syndrome",
+      "title": "Main Character Syndrome",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Passengers are reminded that while this may be the most important day of your life, for the rest of us, it is simply Tuesday.",
+      "tts_text": "Passengers are reminded that while this may be the most important day of your life, for the rest of us, it is simply Tuesday.",
+      "pronunciation_notes": "Brief, gentle pause before it is simply Tuesday.",
+      "files": {
+        "mp3": "audio/pa-27-main-character-syndrome.mp3",
+        "m4a": "audio/pa-27-main-character-syndrome.m4a"
+      }
+    },
+    {
+      "id": "pa-28-the-algorithm",
+      "number": 28,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "the_algorithm",
+      "title": "The Algorithm",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Attention passengers complaining that the algorithm keeps showing them content they dislike. Our records indicate that you have watched every video, read every comment, and returned on seventeen separate occasions to continue arguing. We believe we have identified the problem.",
+      "tts_text": "Attention passengers complaining that the algorithm keeps showing them content they dislike. Our records indicate that you have watched every video, read every comment, and returned on seventeen separate occasions to continue arguing. We believe we have identified the problem.",
+      "pronunciation_notes": "Calm, helpful customer-records verification tone.",
+      "files": {
+        "mp3": "audio/pa-28-the-algorithm.mp3",
+        "m4a": "audio/pa-28-the-algorithm.m4a"
+      }
+    },
+    {
+      "id": "pa-29-complimentary-beverages",
+      "number": 29,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "complimentary_beverages",
+      "title": "Complimentary Beverages",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Our cabin crew will shortly begin serving complimentary beverages. Today's selections include coffee, tea, water, and a refreshing twenty-ounce bottle of shut the fuck up.",
+      "tts_text": "Our cabin crew will shortly begin serving complimentary beverages. Today's selections include coffee, tea, water, and a refreshing twenty-ounce bottle of shut the fuck up.",
+      "pronunciation_notes": "Warm in-flight hospitality cadence across all four drink options.",
+      "files": {
+        "mp3": "audio/pa-29-complimentary-beverages.mp3",
+        "m4a": "audio/pa-29-complimentary-beverages.m4a"
+      }
+    },
+    {
+      "id": "pa-30-flat-earth-airways",
+      "number": 30,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "flat_earth_airways",
+      "title": "Flat Earth Airways",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Passengers traveling aboard Flat Earth Airways are advised that their flight has been canceled following a fundamental disagreement between the pilot and the navigation equipment.",
+      "tts_text": "Passengers traveling aboard Flat Earth Airways are advised that their flight has been canceled following a fundamental disagreement between the pilot and the navigation equipment.",
+      "pronunciation_notes": "Matter-of-fact operations cancellation tone; American English canceled.",
+      "files": {
+        "mp3": "audio/pa-30-flat-earth-airways.mp3",
+        "m4a": "audio/pa-30-flat-earth-airways.m4a"
+      }
+    },
+    {
+      "id": "pa-31-password-reset",
+      "number": 31,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "password_reset",
+      "title": "Password Reset",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Would the passenger who has forgotten their password please proceed to the customer service desk? Upon resetting your password, you will be informed that your new password cannot be the same as your previous password. We apologize for the inconvenience.",
+      "tts_text": "Would the passenger who has forgotten their password please proceed to the customer service desk? Upon resetting your password, you will be informed that your new password cannot be the same as your previous password. We apologize for the inconvenience.",
+      "pronunciation_notes": "Standard corporate-apology tone on We apologize for the inconvenience.",
+      "files": {
+        "mp3": "audio/pa-31-password-reset.mp3",
+        "m4a": "audio/pa-31-password-reset.m4a"
+      }
+    },
+    {
+      "id": "pa-32-the-influencer",
+      "number": 32,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "the_influencer",
+      "title": "The Influencer",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Would the passenger attempting to pay for their flight with exposure please proceed outside? There is an abundance of exposure available on the runway.",
+      "tts_text": "Would the passenger attempting to pay for their flight with exposure please proceed outside? There is an abundance of exposure available on the runway.",
+      "pronunciation_notes": "Helpful directional tone on abundance of exposure available on the runway.",
+      "files": {
+        "mp3": "audio/pa-32-the-influencer.mp3",
+        "m4a": "audio/pa-32-the-influencer.m4a"
+      }
+    },
+    {
+      "id": "pa-33-spiritually-bankrupt-airlines",
+      "number": 33,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "spiritually_bankrupt_airlines",
+      "title": "Spiritually Bankrupt Airlines",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Spiritually Bankrupt Airlines would like to remind passengers that their ticket includes transportation to their destination. Seats, oxygen, emotional support, and the return of your luggage are available for an additional fee.",
+      "tts_text": "Spiritually Bankrupt Airlines would like to remind passengers that their ticket includes transportation to their destination. Seats, oxygen, emotional support, and the return of your luggage are available for an additional fee.",
+      "pronunciation_notes": "Cheerful ultra-low-cost-carrier fare-disclosure cadence.",
+      "files": {
+        "mp3": "audio/pa-33-spiritually-bankrupt-airlines.mp3",
+        "m4a": "audio/pa-33-spiritually-bankrupt-airlines.m4a"
+      }
+    },
+    {
+      "id": "pa-34-unattended-children",
+      "number": 34,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "unattended_children",
+      "title": "Unattended Children",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Would the parents of the thirty-seven-year-old man currently having a temper tantrum in the departure lounge please collect their child? He has been informed repeatedly that other people are allowed to enjoy things.",
+      "tts_text": "Would the parents of the thirty-seven-year-old man currently having a temper tantrum in the departure lounge please collect their child? He has been informed repeatedly that other people are allowed to enjoy things.",
+      "pronunciation_notes": "Gentle courtesy-desk lost-child announcement tone.",
+      "files": {
+        "mp3": "audio/pa-34-unattended-children.mp3",
+        "m4a": "audio/pa-34-unattended-children.m4a"
+      }
+    },
+    {
+      "id": "pa-35-technical-difficulties",
+      "number": 35,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "technical_difficulties",
+      "title": "Technical Difficulties",
+      "flight_code": "DNS 053",
+      "schedule_id": "dns-053-localhost",
+      "gate": "127",
+      "transcript": "We are currently experiencing technical difficulties with our departure board. Our engineering team has confirmed that the problem is, in fact, DNS. It is always fucking DNS.",
+      "tts_text": "We are currently experiencing technical difficulties with our departure board. Our engineering team has confirmed that the problem is, in fact, D. N. S. It is always fucking D. N. S.",
+      "pronunciation_notes": "Spell out D. N. S. cleanly both times in an unhurried incident-update tone.",
+      "files": {
+        "mp3": "audio/pa-35-technical-difficulties.mp3",
+        "m4a": "audio/pa-35-technical-difficulties.m4a"
+      }
+    },
+    {
+      "id": "pa-36-emergency-exits",
+      "number": 36,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "emergency_exits",
+      "title": "Emergency Exits",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Please take a moment to identify your nearest emergency exit. In the comments section, this may be conveniently located behind the three little dots you have apparently never noticed.",
+      "tts_text": "Please take a moment to identify your nearest emergency exit. In the comments section, this may be conveniently located behind the three little dots you have apparently never noticed.",
+      "pronunciation_notes": "Standard pre-takeoff safety-briefing cadence.",
+      "files": {
+        "mp3": "audio/pa-36-emergency-exits.mp3",
+        "m4a": "audio/pa-36-emergency-exits.m4a"
+      }
+    },
+    {
+      "id": "pa-37-cybersecurity-bootcamp",
+      "number": 37,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "cybersecurity_bootcamp",
+      "title": "The Cybersecurity Bootcamp",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Passengers enrolled in our six-week commercial airline pilot bootcamp are advised that completion of the program does not guarantee employment as a senior fighter pilot with the United States Air Force.",
+      "tts_text": "Passengers enrolled in our six-week commercial airline pilot bootcamp are advised that completion of the program does not guarantee employment as a senior fighter pilot with the United States Air Force.",
+      "pronunciation_notes": "Straight-faced legal-disclaimer pacing throughout.",
+      "files": {
+        "mp3": "audio/pa-37-cybersecurity-bootcamp.mp3",
+        "m4a": "audio/pa-37-cybersecurity-bootcamp.m4a"
+      }
+    },
+    {
+      "id": "pa-38-boarding-group-karen",
+      "number": 38,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "boarding_group_karen",
+      "title": "Boarding Group Karen",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": "K12",
+      "transcript": "We are now inviting passengers who would like to speak with the manager to board through Gate K twelve. The manager has already departed on an earlier flight and has requested that we stop giving out his fucking location.",
+      "tts_text": "We are now inviting passengers who would like to speak with the manager to board through Gate K twelve. The manager has already departed on an earlier flight and has requested that we stop giving out his fucking location.",
+      "pronunciation_notes": "Routine boarding-group invitation tone on Gate K twelve and stop giving out his fucking location.",
+      "files": {
+        "mp3": "audio/pa-38-boarding-group-karen.mp3",
+        "m4a": "audio/pa-38-boarding-group-karen.m4a"
+      }
+    },
+    {
+      "id": "pa-39-the-podcast",
+      "number": 39,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "the_podcast",
+      "title": "The Podcast",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Would the three gentlemen who have assembled a folding table, four microphones, and absolutely no qualifications in the food court please discontinue their relationship advice podcast?",
+      "tts_text": "Would the three gentlemen who have assembled a folding table, four microphones, and absolutely no qualifications in the food court please discontinue their relationship advice podcast?",
+      "pronunciation_notes": "Calm terminal-operations courtesy request.",
+      "files": {
+        "mp3": "audio/pa-39-the-podcast.mp3",
+        "m4a": "audio/pa-39-the-podcast.m4a"
+      }
+    },
+    {
+      "id": "pa-40-cloud-migration",
+      "number": 40,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "cloud_migration",
+      "title": "Cloud Migration",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Attention passengers. In an effort to reduce operating expenses, airport management has migrated all airport infrastructure to the cloud. We are now pleased to announce that operating expenses have increased by four hundred and seventy-three percent.",
+      "tts_text": "Attention passengers. In an effort to reduce operating expenses, airport management has migrated all airport infrastructure to the cloud. We are now pleased to announce that operating expenses have increased by four hundred and seventy-three percent.",
+      "pronunciation_notes": "Proud executive-press-release cadence on pleased to announce.",
+      "files": {
+        "mp3": "audio/pa-40-cloud-migration.mp3",
+        "m4a": "audio/pa-40-cloud-migration.m4a"
+      }
+    },
+    {
+      "id": "pa-41-emotional-support-animals",
+      "number": 41,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "emotional_support_animals",
+      "title": "Emotional Support Animals",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Passengers are reminded that emotional support animals must remain under their owner's control at all times. A Discord moderator does not qualify as an emotional support animal.",
+      "tts_text": "Passengers are reminded that emotional support animals must remain under their owner's control at all times. A Discord moderator does not qualify as an emotional support animal.",
+      "pronunciation_notes": "Neutral FAA-style policy reminder.",
+      "files": {
+        "mp3": "audio/pa-41-emotional-support-animals.mp3",
+        "m4a": "audio/pa-41-emotional-support-animals.m4a"
+      }
+    },
+    {
+      "id": "pa-42-meaning-of-life",
+      "number": 42,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "meaning_of_life",
+      "title": "The Meaning of Life",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Passengers aboard flight forty-two are reminded to remain calm, carry a towel, and refrain from attempting to calculate the meaning of life using Microsoft Excel.",
+      "tts_text": "Passengers aboard flight forty-two are reminded to remain calm, carry a towel, and refrain from attempting to calculate the meaning of life using Microsoft Excel.",
+      "pronunciation_notes": "Reassuring, orderly boarding reminder.",
+      "files": {
+        "mp3": "audio/pa-42-meaning-of-life.mp3",
+        "m4a": "audio/pa-42-meaning-of-life.m4a"
+      }
+    },
+    {
+      "id": "pa-43-comment-section-expert",
+      "number": 43,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "comment_section_expert",
+      "title": "The Comment Section Expert",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Would the passenger who has extensive professional experience in medicine, international relations, electrical engineering, cybersecurity, constitutional law, and commercial aviation please report to the information desk? We have several employment opportunities available and would love to see your fucking resume.",
+      "tts_text": "Would the passenger who has extensive professional experience in medicine, international relations, electrical engineering, cybersecurity, constitutional law, and commercial aviation please report to the information desk? We have several employment opportunities available and would love to see your fucking rez-oo-may.",
+      "pronunciation_notes": "Pronounce resume as rez-oo-may (noun, not the verb) in tts_text while keeping ASCII resume in transcript.",
+      "files": {
+        "mp3": "audio/pa-43-comment-section-expert.mp3",
+        "m4a": "audio/pa-43-comment-section-expert.m4a"
+      }
+    },
+    {
+      "id": "pa-44-open-source",
+      "number": 44,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "open_source",
+      "title": "Open Source",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Passengers traveling aboard Open Source Airlines are welcome to submit a pull request if they are dissatisfied with the aircraft. Passengers demanding immediate changes while contributing absolutely nothing are welcome to walk.",
+      "tts_text": "Passengers traveling aboard Open Source Airlines are welcome to submit a pull request if they are dissatisfied with the aircraft. Passengers demanding immediate changes while contributing absolutely nothing are welcome to walk.",
+      "pronunciation_notes": "Polite maintainer-hospitality tone on welcome to walk.",
+      "files": {
+        "mp3": "audio/pa-44-open-source.mp3",
+        "m4a": "audio/pa-44-open-source.m4a"
+      }
+    },
+    {
+      "id": "pa-45-wifi-password",
+      "number": 45,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "wifi_password",
+      "title": "The Wi-Fi Password",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "The complimentary airport wireless password is all lowercase, no spaces, followed by the number one. Once again, the password is literally the words all lowercase, no spaces, followed by the number one. Our technical support department has resigned.",
+      "tts_text": "The complimentary airport wireless password is all lowercase, no spaces, followed by the number one. Once again, the password is literally the words all lowercase, no spaces, followed by the number one. Our technical support department has resigned.",
+      "pronunciation_notes": "Clear, helpful amenity announcement; slight weary pause before Our technical support department has resigned.",
+      "files": {
+        "mp3": "audio/pa-45-wifi-password.mp3",
+        "m4a": "audio/pa-45-wifi-password.m4a"
+      }
+    },
+    {
+      "id": "pa-46-gym-bro",
+      "number": 46,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "gym_bro",
+      "title": "The Gym Bro",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Would the gentleman currently consuming his fourth container of chicken and rice in the departure lounge please report to customs? We have several questions regarding the contents of your allegedly natural pre-workout supplement.",
+      "tts_text": "Would the gentleman currently consuming his fourth container of chicken and rice in the departure lounge please report to customs? We have several questions regarding the contents of your allegedly natural pre-workout supplement.",
+      "pronunciation_notes": "Official customs-paging tone on allegedly natural pre-workout supplement.",
+      "files": {
+        "mp3": "audio/pa-46-gym-bro.mp3",
+        "m4a": "audio/pa-46-gym-bro.m4a"
+      }
+    },
+    {
+      "id": "pa-47-cryptocurrency-exchange",
+      "number": 47,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "cryptocurrency_exchange",
+      "title": "The Cryptocurrency Exchange",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Passengers traveling aboard Cryptocurrency Airways are advised that their flight has been decentralized. Neither the aircraft, the airline, nor the location of your money can currently be determined.",
+      "tts_text": "Passengers traveling aboard Cryptocurrency Airways are advised that their flight has been decentralized. Neither the aircraft, the airline, nor the location of your money can currently be determined.",
+      "pronunciation_notes": "Calm flight-status advisory tone.",
+      "files": {
+        "mp3": "audio/pa-47-cryptocurrency-exchange.mp3",
+        "m4a": "audio/pa-47-cryptocurrency-exchange.m4a"
+      }
+    },
+    {
+      "id": "pa-48-corporate-restructuring",
+      "number": 48,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "corporate_restructuring",
+      "title": "The Corporate Restructuring",
+      "flight_code": "CEO 001",
+      "schedule_id": "ceo-001-record-profits",
+      "gate": "A01",
+      "transcript": "Following a successful year of record-breaking profits, airport management has made the difficult decision to eliminate both pilots from your upcoming flight. We appreciate your flexibility during this exciting transition.",
+      "tts_text": "Following a successful year of record-breaking profits, airport management has made the difficult decision to eliminate both pilots from your upcoming flight. We appreciate your flexibility during this exciting transition.",
+      "pronunciation_notes": "Polished corporate-HR announcement tone on exciting transition.",
+      "files": {
+        "mp3": "audio/pa-48-corporate-restructuring.mp3",
+        "m4a": "audio/pa-48-corporate-restructuring.m4a"
+      }
+    },
+    {
+      "id": "pa-49-yubikey",
+      "number": 49,
+      "pool": "standard",
+      "weight": 1,
+      "topic": "yubikey",
+      "title": "The YubiKey",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": "F02",
+      "transcript": "Would the passenger who has lost their only hardware security key please report to Gate F two? We distinctly remember telling you to purchase a fucking backup.",
+      "tts_text": "Would the passenger who has lost their only hardware security key please report to Gate F two? We distinctly remember telling you to purchase a fucking backup.",
+      "pronunciation_notes": "Polite lost-and-found desk page with calm disappointment on purchase a fucking backup.",
+      "files": {
+        "mp3": "audio/pa-49-yubikey.mp3",
+        "m4a": "audio/pa-49-yubikey.m4a"
+      }
+    },
+    {
+      "id": "pa-50-formal-apology",
+      "number": 50,
+      "pool": "rare",
+      "weight": 1,
+      "topic": "formal_apology",
+      "title": "The Formal Apology",
+      "achievement_id": "fiscal_irresponsibility",
+      "flight_code": null,
+      "schedule_id": null,
+      "gate": null,
+      "transcript": "Airport management would like to issue a formal apology to anyone who believes the construction of an entire international airport, complete with a functioning departure board, baggage handling system, and public announcement infrastructure, was an excessive response to someone announcing that they were unfollowing us. After careful consideration, we have determined that we could have handled the situation differently. We are therefore pleased to announce the construction of a second terminal.",
+      "tts_text": "Airport management would like to issue a formal apology to anyone who believes the construction of an entire international airport, complete with a functioning departure board, baggage handling system, and public announcement infrastructure, was an excessive response to someone announcing that they were unfollowing us. After careful consideration, we have determined that we could have handled the situation differently. We are therefore pleased to announce the construction of a second terminal.",
+      "pronunciation_notes": "Ultra-rare clip alongside pa-25-management (weight 1 of 18 in 5% rare pool, ~0.28% overall); unlocks the Fiscal Irresponsibility achievement. Earnest executive-apology delivery.",
+      "files": {
+        "mp3": "audio/pa-50-formal-apology.mp3",
+        "m4a": "audio/pa-50-formal-apology.m4a"
+      }
+    }
+  ]
+}

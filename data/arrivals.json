@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "tagline": "Welcome back. We knew you couldn't stay away.",
+  "arrivals": [
+    {
+      "id": "alt-002-burner-account",
+      "airline": "IDGAF Airlines",
+      "flight": "ALT 002",
+      "origin": "BURNER ACCOUNT",
+      "gate": "B02",
+      "status": "LANDED",
+      "fullOrigin": "Burner Account",
+      "fullStatus": "Landed quietly",
+      "note": "Fresh account with zero posts and a suspiciously familiar opinion."
+    },
+    {
+      "id": "lurk-001-your-block-list",
+      "airline": "IDGAF Airlines",
+      "flight": "LURK 001",
+      "origin": "YOUR BLOCK LIST",
+      "gate": "L01",
+      "status": "INCOGNITO",
+      "fullOrigin": "Your Block List",
+      "fullStatus": "Browsing in incognito mode",
+      "note": "Officially blocked, unofficially refreshing in a private window."
+    },
+    {
+      "id": "vpn-443-definitely-not-me",
+      "airline": "IDGAF Airlines",
+      "flight": "VPN 443",
+      "origin": "DEF NOT ME",
+      "gate": "443",
+      "status": "REROUTED",
+      "fullOrigin": "Definitely Not Me",
+      "fullStatus": "Rerouted through a different exit",
+      "note": "Claims to be an unrelated visitor who just happens to know the lore."
+    },
+    {
+      "id": "bye-420-last-goodbye",
+      "airline": "IDGAF Airlines",
+      "flight": "BYE 420",
+      "origin": "LAST GOODBYE",
+      "gate": "B12",
+      "status": "BACK AGAIN",
+      "fullOrigin": "Last Goodbye",
+      "fullStatus": "Back again after a dramatic exit",
+      "note": "The eight-paragraph farewell post lasted forty-eight hours."
+    },
+    {
+      "id": "ex-007-three-weeks-ago",
+      "airline": "IDGAF Airlines",
+      "flight": "EX 007",
+      "origin": "THREE WEEKS AGO",
+      "gate": "X07",
+      "status": "JUST CHECKIN",
+      "fullOrigin": "Three Weeks Ago",
+      "fullStatus": "Just checking in",
+      "note": "Swore they were done forever, landed right on schedule."
+    },
+    {
+      "id": "cope-404-pure-copium",
+      "airline": "IDGAF Airlines",
+      "flight": "COPE 404",
+      "origin": "PURE COPIUM",
+      "gate": "C09",
+      "status": "STILL MAD",
+      "fullOrigin": "Pure Copium",
+      "fullStatus": "Still mad about Tuesday",
+      "note": "Insists they are completely unbothered while typing paragraph four."
+    },
+    {
+      "id": "del-410-deleted-reply",
+      "airline": "IDGAF Airlines",
+      "flight": "DEL 410",
+      "origin": "DELETED REPLY",
+      "gate": "D10",
+      "status": "REPOSTED",
+      "fullOrigin": "Deleted Comment Thread",
+      "fullStatus": "Reposted with edits",
+      "note": "Removed the original meltdown, returned with a calmer rewrite."
+    },
+    {
+      "id": "hate-001-hate-follow",
+      "airline": "IDGAF Airlines",
+      "flight": "HATE 001",
+      "origin": "HATE FOLLOW",
+      "gate": "H01",
+      "status": "NOTIFS ON",
+      "fullOrigin": "Hate Follow",
+      "fullStatus": "Notifications turned on",
+      "note": "Claims not to care, arrives thirty seconds after every post."
+    },
+    {
+      "id": "quit-002-final-post-v2",
+      "airline": "IDGAF Airlines",
+      "flight": "QUIT 002",
+      "origin": "FINAL POST V2",
+      "gate": "Q02",
+      "status": "UNRETIRED",
+      "fullOrigin": "Final Post Version Two",
+      "fullStatus": "Unretired ahead of schedule",
+      "note": "Back for one quick clarification that will become a ten-post thread."
+    },
+    {
+      "id": "sock-099-totally-new",
+      "airline": "IDGAF Airlines",
+      "flight": "SOCK 099",
+      "origin": "TOTALLY NEW",
+      "gate": "S99",
+      "status": "SAME TYPOS",
+      "fullOrigin": "Totally New Account",
+      "fullStatus": "Using the exact same typos",
+      "note": "Created five minutes ago to defend a stranger with suspicious passion."
+    },
+    {
+      "id": "done-000-deleting-app",
+      "airline": "IDGAF Airlines",
+      "flight": "DONE 000",
+      "origin": "DELETING APP",
+      "gate": "M00",
+      "status": "REINSTALLED",
+      "fullOrigin": "Deleting This App Forever",
+      "fullStatus": "Reinstalled before lunch",
+      "note": "Made a solemn exit speech and returned via mobile browser."
+    },
+    {
+      "id": "edit-003-one-last-thing",
+      "airline": "IDGAF Airlines",
+      "flight": "EDIT 003",
+      "origin": "ONE LAST THING",
+      "gate": "E03",
+      "status": "STILL TYPING",
+      "fullOrigin": "One Last Thing",
+      "fullStatus": "Still typing an addendum",
+      "note": "Announced they were logging off and immediately opened the reply box."
+    }
+  ]
+}

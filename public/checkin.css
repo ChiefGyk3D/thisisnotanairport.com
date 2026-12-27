@@ -1,0 +1,702 @@
+/* Scoped Economy Minus optional departure check-in styles (Issue #13) */
+
+dialog.checkin-dialog {
+  width: min(860px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  padding: 0;
+  margin: auto;
+  border: 2px solid #595959;
+  border-top: 8px solid #fbb03b;
+  border-radius: 10px;
+  background: #141414;
+  color: #f8f6f1;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+  overflow: auto;
+  font: 400 16px/1.45 Arial, sans-serif;
+}
+
+dialog.checkin-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.82);
+}
+
+.checkin-shell {
+  display: grid;
+  gap: 16px;
+  padding: 22px;
+  min-width: 0;
+}
+
+.checkin-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 2px solid #fbb03b;
+  padding-bottom: 12px;
+}
+
+.checkin-header-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.checkin-eyebrow {
+  font: 700 12px/1.3 monospace;
+  letter-spacing: 1.4px;
+  color: #fbb03b;
+  text-transform: uppercase;
+}
+
+.checkin-dialog .checkin-title {
+  margin: 0;
+  font: 700 clamp(26px, 4vw, 38px)/1.05 Barlow, Arial, sans-serif;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  text-transform: uppercase;
+}
+
+.checkin-dialog .checkin-title:focus {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.checkin-dialog .checkin-subtitle {
+  margin: 0;
+  font: 400 14px/1.45 Arial, sans-serif;
+  color: #d4d0c8;
+}
+
+.checkin-flight-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #444444;
+  border-radius: 8px;
+  background: #1e1e1e;
+}
+
+.checkin-flight-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.checkin-flight-code {
+  font: 700 14px/1.2 monospace;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #0f0f0f;
+  border: 1px solid #fbb03b;
+  color: #fbb03b;
+}
+
+.checkin-flight-dest {
+  font: 700 22px/1.1 Barlow, Arial, sans-serif;
+  color: #ffffff;
+  letter-spacing: 0.03em;
+}
+
+.checkin-flight-meta {
+  font: 700 13px/1.2 monospace;
+  color: #d4d0c8;
+}
+
+.checkin-cabin-badge {
+  font: 700 12px/1.2 monospace;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #fbb03b;
+  color: #101010;
+  letter-spacing: 0.05em;
+}
+
+.checkin-stepper {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.checkin-step-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #3c3c3c;
+  border-radius: 6px;
+  background: #1a1a1a;
+  color: #cfcbc2;
+  font: 700 13px/1.2 Arial, sans-serif;
+  min-width: 0;
+}
+
+.checkin-step-pill[data-active='true'] {
+  border-color: #fbb03b;
+  background: #272114;
+  color: #ffffff;
+}
+
+.checkin-step-pill[data-complete='true'] {
+  border-color: #7c6230;
+  color: #f8f6f1;
+}
+
+.checkin-step-num {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #333333;
+  color: #ffffff;
+  font: 700 12px/1 monospace;
+}
+
+.checkin-step-pill[data-active='true'] .checkin-step-num {
+  background: #fbb03b;
+  color: #101010;
+}
+
+.checkin-step-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.checkin-status {
+  min-height: 22px;
+  padding: 6px 10px;
+  border-left: 4px solid #fbb03b;
+  border-radius: 4px;
+  background: #1b1b1b;
+  color: #f8f6f1;
+  font: 400 14px/1.35 Arial, sans-serif;
+}
+
+.checkin-status:empty {
+  display: none;
+}
+
+.checkin-body {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.checkin-panel {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.checkin-panel[hidden] {
+  display: none;
+}
+
+.checkin-dialog .checkin-panel-intro {
+  margin: 0;
+  color: #d4d0c8;
+  font: 400 15px/1.45 Arial, sans-serif;
+}
+
+.checkin-field-block {
+  display: grid;
+  gap: 6px;
+}
+
+.checkin-label {
+  font: 700 15px/1.3 Arial, sans-serif;
+  color: #ffffff;
+}
+
+.checkin-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #6b6b6b;
+  border-radius: 6px;
+  background: #0f0f0f;
+  color: #ffffff;
+  font: 400 16px/1.3 Arial, sans-serif;
+}
+
+.checkin-input::placeholder {
+  color: #a8a49c;
+}
+
+.checkin-input:focus-visible {
+  outline: 3px solid #fbb03b;
+  outline-offset: 2px;
+  border-color: #fbb03b;
+}
+
+.checkin-dialog .checkin-help {
+  margin: 0;
+  font: 400 13px/1.4 Arial, sans-serif;
+  color: #d4d0c8;
+}
+
+.checkin-fieldset {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #424242;
+  border-radius: 8px;
+  background: #191919;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.checkin-legend {
+  padding: 0 6px;
+  font: 700 15px/1.3 Arial, sans-serif;
+  color: #fbb03b;
+}
+
+.checkin-reason-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.checkin-option-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #4b4b4b;
+  border-radius: 6px;
+  background: #222222;
+  color: #f8f6f1;
+  cursor: pointer;
+}
+
+.checkin-option-card:hover {
+  border-color: #fbb03b;
+}
+
+.checkin-option-card[data-selected='true'] {
+  border-color: #fbb03b;
+  background: #2b2314;
+}
+
+.checkin-radio,
+.checkin-checkbox {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: #fbb03b;
+}
+
+.checkin-option-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.checkin-option-title {
+  font: 700 14px/1.3 Arial, sans-serif;
+  color: #ffffff;
+}
+
+.checkin-option-desc {
+  font: 400 13px/1.35 Arial, sans-serif;
+  color: #d4d0c8;
+}
+
+.checkin-cabin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.checkin-dialog .checkin-cabin-card {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 6px;
+  width: 100%;
+  height: auto;
+  min-height: 92px;
+  padding: 12px;
+  text-align: left;
+  border: 1px solid #525252;
+  border-radius: 6px;
+  background: #222222;
+  color: #f8f6f1;
+  font: 400 14px/1.35 Arial, sans-serif;
+  cursor: pointer;
+}
+
+.checkin-dialog .checkin-cabin-card:hover {
+  border-color: #fbb03b;
+  color: #ffffff;
+}
+
+.checkin-dialog .checkin-cabin-card[data-selected='true'] {
+  border: 2px solid #fbb03b;
+  background: #2b2314;
+}
+
+.checkin-dialog .checkin-cabin-unavailable {
+  border-style: dashed;
+  border-color: #555555;
+  background: #171717;
+  color: #c9c4bb;
+}
+
+.checkin-cabin-top {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.checkin-cabin-name {
+  font: 700 18px/1.15 Barlow, Arial, sans-serif;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  text-transform: uppercase;
+}
+
+.checkin-cabin-price {
+  font: 700 13px/1.2 monospace;
+  color: #fbb03b;
+}
+
+.checkin-cabin-unavailable .checkin-cabin-price {
+  color: #e2a4a4;
+}
+
+.checkin-cabin-badge-tag {
+  font: 700 11px/1.2 monospace;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: #333333;
+  color: #f8f6f1;
+  letter-spacing: 0.04em;
+}
+
+.checkin-cabin-card[data-selected='true'] .checkin-cabin-badge-tag {
+  background: #fbb03b;
+  color: #101010;
+}
+
+.checkin-cabin-summary {
+  font: 400 13px/1.35 Arial, sans-serif;
+  color: #d4d0c8;
+}
+
+.checkin-fare-summary {
+  padding: 12px 14px;
+  border: 1px dashed #fbb03b;
+  border-radius: 6px;
+  background: #121212;
+  display: grid;
+  gap: 4px;
+}
+
+.checkin-fare-line {
+  font: 700 14px/1.3 monospace;
+  color: #fbb03b;
+}
+
+.checkin-dialog .checkin-fare-note {
+  margin: 0;
+  font: 400 13px/1.4 Arial, sans-serif;
+  color: #e0dcd4;
+}
+
+.checkin-module-slot {
+  min-width: 0;
+}
+
+.checkin-fallback-box {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #4a4a4a;
+  border-radius: 8px;
+  background: #1a1a1a;
+}
+
+.checkin-fallback-title {
+  margin: 0;
+  font: 700 20px/1.15 Barlow, Arial, sans-serif;
+  color: #fbb03b;
+  letter-spacing: 0.03em;
+}
+
+.checkin-dialog .checkin-fallback-readout {
+  margin: 0;
+  font: 400 14px/1.4 Arial, sans-serif;
+  color: #f8f6f1;
+}
+
+.checkin-fallback-list,
+.checkin-fallback-seat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.checkin-review-summary {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.checkin-summary-item {
+  padding: 10px 12px;
+  border: 1px solid #3f3f3f;
+  border-radius: 6px;
+  background: #1b1b1b;
+  min-width: 0;
+}
+
+.checkin-summary-dt {
+  font: 700 11px/1.2 monospace;
+  color: #fbb03b;
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+
+.checkin-summary-dd {
+  margin: 0;
+  font: 700 14px/1.3 Arial, sans-serif;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+
+.checkin-fallback-pass {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 2px solid #fbb03b;
+  border-radius: 8px;
+  background: #1c1c1c;
+}
+
+.checkin-pass-eyebrow {
+  font: 700 12px/1.2 monospace;
+  color: #fbb03b;
+  letter-spacing: 0.08em;
+}
+
+.checkin-pass-dest {
+  margin: 0;
+  font: 700 32px/1 Barlow, Arial, sans-serif;
+  color: #ffffff;
+}
+
+.checkin-pass-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.checkin-pass-item {
+  padding: 8px 10px;
+  border: 1px solid #3c3c3c;
+  border-radius: 5px;
+  background: #121212;
+  min-width: 0;
+}
+
+.checkin-pass-dt {
+  font: 700 11px/1.2 monospace;
+  color: #fbb03b;
+}
+
+.checkin-pass-dd {
+  margin: 4px 0 0;
+  font: 700 14px/1.35 Arial, sans-serif;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+
+.checkin-dialog .checkin-pass-privacy {
+  margin: 0;
+  font: 400 13px/1.4 Arial, sans-serif;
+  color: #d4d0c8;
+}
+
+.checkin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #353535;
+}
+
+.checkin-dialog .checkin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 16px;
+  border: 1px solid #666666;
+  border-radius: 6px;
+  background: #242424;
+  color: #ffffff;
+  font: 700 15px/1.2 Arial, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.checkin-dialog .checkin-btn:hover {
+  border-color: #fbb03b;
+  color: #fbb03b;
+}
+
+.checkin-dialog .checkin-btn:focus-visible,
+.checkin-dialog .checkin-cabin-card:focus-visible,
+.checkin-dialog .checkin-radio:focus-visible,
+.checkin-dialog .checkin-checkbox:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.checkin-dialog .checkin-btn-primary {
+  background: #fbb03b;
+  border-color: #fbb03b;
+  color: #101010;
+}
+
+.checkin-dialog .checkin-btn-primary:hover {
+  background: #ffcb6c;
+  border-color: #ffcb6c;
+  color: #101010;
+}
+
+.checkin-dialog .checkin-btn-secondary {
+  background: #252525;
+  border-color: #666666;
+  color: #f8f6f1;
+}
+
+.checkin-dialog .checkin-btn-ghost {
+  background: #181818;
+  border-color: #5c5c5c;
+  color: #f8f6f1;
+}
+
+.checkin-dialog .checkin-close {
+  flex: 0 0 auto;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font: 700 18px/1 monospace;
+}
+
+@media (max-width: 720px) {
+  dialog.checkin-dialog {
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+  }
+
+  .checkin-shell {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .checkin-stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .checkin-reason-grid,
+  .checkin-cabin-grid,
+  .checkin-review-summary,
+  .checkin-pass-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .checkin-actions {
+    justify-content: stretch;
+  }
+
+  .checkin-dialog .checkin-actions .checkin-btn,
+  .checkin-dialog .checkin-quick-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .checkin-shell {
+    padding: 10px;
+  }
+
+  .checkin-fieldset {
+    padding: 10px;
+  }
+
+  .checkin-stepper {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.checkin-dialog,
+  dialog.checkin-dialog * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  dialog.checkin-dialog {
+    position: static;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    border: 2px solid #000000;
+    background: #ffffff;
+    color: #000000;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .checkin-close,
+  .checkin-quick-btn,
+  .checkin-stepper,
+  .checkin-status,
+  .checkin-actions,
+  .checkin-export-slot {
+    display: none !important;
+  }
+
+  .checkin-fallback-pass,
+  .checkin-summary-item,
+  .checkin-pass-item {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border-color: #000000 !important;
+  }
+
+  .checkin-dialog * {
+    color: #000000 !important;
+  }
+}

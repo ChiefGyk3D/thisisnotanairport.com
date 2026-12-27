@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-labelledby="t-esvpn d-esvpn">
+  <title id="t-esvpn">Emotional Support VPN Parody Advertisement</title>
+  <desc id="d-esvpn">Parody airport poster for Emotional Support VPN: Pretend you are in another timezone where nobody tagged you.</desc>
+  <defs>
+    <linearGradient id="es-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1f2124"/>
+      <stop offset="60%" stop-color="#141414"/>
+      <stop offset="100%" stop-color="#0d0d0d"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="#0f0f0f"/>
+  <rect x="14" y="14" width="772" height="422" rx="14" fill="url(#es-bg)" stroke="#484b4f" stroke-width="2"/>
+  <rect x="14" y="14" width="772" height="10" rx="4" fill="#fbb03b"/>
+  <text x="44" y="58" fill="#fbb03b" font-family="ui-monospace, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="14" font-weight="700" letter-spacing="2">/// CARRY-ON COMPLIANCE  /  MAX 23 KG</text>
+  <rect x="614" y="38" width="144" height="28" rx="4" fill="#fbb03b"/>
+  <text x="686" y="57" fill="#101010" text-anchor="middle" font-family="ui-monospace, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="13" font-weight="700" letter-spacing="1.5">PARODY AD</text>
+
+  <text x="44" y="134" fill="#f8f6f1" font-family="Impact, 'Arial Narrow', 'Liberation Sans Narrow', Arial, sans-serif" font-size="46" font-weight="700" letter-spacing="0.8">EMOTIONAL</text>
+  <text x="44" y="178" fill="#fbb03b" font-family="Impact, 'Arial Narrow', 'Liberation Sans Narrow', Arial, sans-serif" font-size="44" font-weight="700" letter-spacing="1">SUPPORT VPN</text>
+  <text x="44" y="214" fill="#f8f6f1" font-family="Arial, 'Liberation Sans', sans-serif" font-size="21" font-weight="700">Pretend you are in a timezone</text>
+  <text x="44" y="240" fill="#f8f6f1" font-family="Arial, 'Liberation Sans', sans-serif" font-size="21" font-weight="700">where nobody tagged you.</text>
+  <text x="44" y="274" fill="#d8d4cc" font-family="Arial, 'Liberation Sans', sans-serif" font-size="18">Split-tunnel accountability at altitude.</text>
+  <text x="44" y="298" fill="#d8d4cc" font-family="Arial, 'Liberation Sans', sans-serif" font-size="18">Certified for carry-on drama up to 23 kg.</text>
+
+  <rect x="44" y="316" width="356" height="42" rx="6" fill="#1d1d1d" stroke="#fbb03b" stroke-width="2"/>
+  <text x="222" y="343" fill="#f8f6f1" text-anchor="middle" font-family="ui-monospace, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="15" font-weight="700" letter-spacing="1.2">STATUS: CONNECTED TO NOWHERE</text>
+
+  <g transform="translate(528, 96)">
+    <rect x="0" y="0" width="230" height="260" rx="12" fill="#191919" stroke="#505050" stroke-width="2"/>
+    <circle cx="115" cy="112" r="84" fill="none" stroke="#3a3328" stroke-width="3"/>
+    <circle cx="115" cy="112" r="64" fill="none" stroke="#6c5124" stroke-width="3" stroke-dasharray="10 6"/>
+    <circle cx="115" cy="112" r="44" fill="#252525" stroke="#fbb03b" stroke-width="3"/>
+    <path d="M97 108 V94 A18 18 0 0 1 133 94 V108" fill="none" stroke="#f8f6f1" stroke-width="5" stroke-linecap="round"/>
+    <rect x="89" y="106" width="52" height="38" rx="6" fill="#fbb03b"/>
+    <circle cx="115" cy="122" r="5" fill="#101010"/>
+    <rect x="113" y="124" width="4" height="10" rx="2" fill="#101010"/>
+    <rect x="26" y="210" width="178" height="30" rx="15" fill="#252525" stroke="#fbb03b" stroke-width="1.5"/>
+    <text x="115" y="230" fill="#fbb03b" text-anchor="middle" font-family="ui-monospace, 'Liberation Mono', monospace" font-size="13" font-weight="700">NODE: NOT HERE</text>
+  </g>
+
+  <line x1="44" y1="386" x2="756" y2="386" stroke="#363636" stroke-width="1.5"/>
+  <text x="44" y="414" fill="#bdb8ae" font-family="ui-monospace, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="13" letter-spacing="1.2">FICTIONAL SPONSOR  /  ZERO TRACKING  /  CHIEFGYK3D INTERNATIONAL</text>
+</svg>

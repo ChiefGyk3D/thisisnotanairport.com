@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-labelledby="t-crowdstrife d-crowdstrife">
+  <title id="t-crowdstrife">CrowdStrife Parody Advertisement</title>
+  <desc id="d-crowdstrife">Parody airport poster for CrowdStrife: One Friday update. Every departure board in the terminal.</desc>
+  <defs>
+    <linearGradient id="cs-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#251d1a"/>
+      <stop offset="55%" stop-color="#141414"/>
+      <stop offset="100%" stop-color="#0d0d0d"/>
+    </linearGradient>
+    <pattern id="cs-hazard" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="12" height="24" fill="#fbb03b"/>
+      <rect x="12" width="12" height="24" fill="#141414"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="450" fill="#0f0f0f"/>
+  <rect x="14" y="14" width="772" height="422" rx="14" fill="url(#cs-bg)" stroke="#554438" stroke-width="2"/>
+  <rect x="14" y="14" width="772" height="12" rx="4" fill="url(#cs-hazard)"/>
+  <text x="44" y="58" fill="#fbb03b" font-family="ui-monospace, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="14" font-weight="700" letter-spacing="2">/// TERMINAL OPS  /  FRIDAY 4:59 PM DEPLOY</text>
+  <rect x="614" y="38" width="144" height="28" rx="4" fill="#fbb03b"/>
+  <text x="686" y="57" fill="#101010" text-anchor="middle" font-family="ui-monospace, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="13" font-weight="700" letter-spacing="1.5">PARODY AD</text>
+
+  <text x="44" y="146" fill="#f8f6f1" font-family="Impact, 'Arial Narrow', 'Liberation Sans Narrow', Arial, sans-serif" font-size="58" font-weight="700" letter-spacing="1">CROWD<tspan fill="#fbb03b">STRIFE</tspan></text>
+  <text x="44" y="190" fill="#fbb03b" font-family="Arial, 'Liberation Sans', sans-serif" font-size="22" font-weight="700">One Friday update.</text>
+  <text x="44" y="218" fill="#fbb03b" font-family="Arial, 'Liberation Sans', sans-serif" font-size="22" font-weight="700">Every departure board in the terminal.</text>
+  <text x="44" y="256" fill="#d8d4cc" font-family="Arial, 'Liberation Sans', sans-serif" font-size="18">Kernel-level disruption at 35,000 feet.</text>
+  <text x="44" y="282" fill="#d8d4cc" font-family="Arial, 'Liberation Sans', sans-serif" font-size="18">Recovery key packed in your lost luggage.</text>
+
+  <rect x="44" y="306" width="368" height="44" rx="6" fill="#1d1d1d" stroke="#fbb03b" stroke-width="2"/>
+  <text x="228" y="334" fill="#f8f6f1" text-anchor="middle" font-family="ui-monospace, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="16" font-weight="700" letter-spacing="1.2">STOP CODE: 0xFRIDAY_DEPLOY</text>
+
+  <g transform="translate(524, 98)">
+    <rect x="0" y="0" width="236" height="196" rx="10" fill="#191919" stroke="#fbb03b" stroke-width="2.5"/>
+    <rect x="14" y="14" width="208" height="168" rx="6" fill="#101828" stroke="#3b4d6b" stroke-width="1.5"/>
+    <text x="30" y="66" fill="#fbb03b" font-family="ui-monospace, 'Liberation Mono', monospace" font-size="44" font-weight="700">:(</text>
+    <text x="30" y="98" fill="#f8f6f1" font-family="ui-monospace, 'Liberation Mono', monospace" font-size="13" font-weight="700">GATE_BOARD_FAULT</text>
+    <text x="30" y="122" fill="#d8d4cc" font-family="ui-monospace, 'Liberation Mono', monospace" font-size="12">REBOOTING: 0% COMPLETE</text>
+    <text x="30" y="144" fill="#fbb03b" font-family="ui-monospace, 'Liberation Mono', monospace" font-size="12">SAFE MODE REQUIRED</text>
+    <rect x="30" y="158" width="176" height="8" rx="4" fill="#2b3a55"/>
+    <rect x="30" y="158" width="22" height="8" rx="4" fill="#fbb03b"/>
+    <rect x="92" y="196" width="52" height="22" fill="#3a3a3a"/>
+    <rect x="64" y="218" width="108" height="12" rx="4" fill="#505050"/>
+    <text x="118" y="252" fill="#bdb8ae" text-anchor="middle" font-family="ui-monospace, 'Liberation Mono', monospace" font-size="13" font-weight="700">CHANNEL FILE: 291</text>
+  </g>
+
+  <line x1="44" y1="386" x2="756" y2="386" stroke="#363636" stroke-width="1.5"/>
+  <text x="44" y="414" fill="#bdb8ae" font-family="ui-monospace, 'Liberation Mono', 'DejaVu Sans Mono', monospace" font-size="13" letter-spacing="1.2">FICTIONAL SPONSOR  /  ZERO TRACKING  /  CHIEFGYK3D INTERNATIONAL</text>
+</svg>

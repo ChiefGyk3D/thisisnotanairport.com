@@ -1,0 +1,231 @@
+/*
+ * ChiefGyk3D International - Accessible Flight Row Selection Styles (#7)
+ * Scoped .select-* and .row.is-selected styles.
+ * Palette: #FBB03B amber, charcoal, black, white, Barlow Condensed.
+ */
+
+.select-listbox {
+  position: relative;
+}
+
+.row.select-row {
+  position: relative;
+  min-height: 44px;
+  align-items: center;
+  cursor: pointer;
+  border-radius: 4px;
+  padding-inline: 6px;
+  transition: background-color 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+  user-select: none;
+  -webkit-tap-highlight-color: rgba(251, 176, 59, 0.25);
+}
+
+.row.select-row:hover {
+  background-color: rgba(251, 176, 59, 0.09);
+  box-shadow: inset 3px 0 0 rgba(251, 176, 59, 0.65);
+}
+
+.row.is-selected,
+.row.select-row.is-selected {
+  background-color: rgba(251, 176, 59, 0.18);
+  border-bottom-color: rgba(251, 176, 59, 0.55);
+  box-shadow:
+    inset 4px 0 0 var(--gold, #fbb03b),
+    inset 0 0 0 1px rgba(251, 176, 59, 0.55);
+}
+
+.row.select-row.is-selected.is-default {
+  background-color: rgba(251, 176, 59, 0.11);
+  border-bottom-color: rgba(251, 176, 59, 0.35);
+  box-shadow:
+    inset 4px 0 0 rgba(251, 176, 59, 0.8),
+    inset 0 0 0 1px rgba(251, 176, 59, 0.3);
+}
+
+.row.select-row:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+  z-index: 2;
+}
+
+.row.select-row.is-selected:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+  box-shadow:
+    inset 4px 0 0 var(--gold, #fbb03b),
+    inset 0 0 0 1px #fbb03b;
+}
+
+.select-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid #3c3c3c;
+  border-left: 4px solid var(--gold, #fbb03b);
+  border-radius: 6px;
+  background-color: #161616;
+  color: #f8f6f1;
+}
+
+.select-bar-hidden,
+.select-bar[hidden] {
+  display: none;
+}
+
+.select-status {
+  margin: 0;
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #f8f6f1;
+  font: 600 13px/1.4 monospace;
+  letter-spacing: 0.4px;
+  overflow-wrap: anywhere;
+}
+
+.select-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background-color: var(--gold, #fbb03b);
+  color: #101010;
+  font: 700 12px/1.2 Barlow, Arial, sans-serif;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.select-text {
+  min-width: 0;
+  color: #f8f6f1;
+}
+
+.select-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.select-open-btn,
+.select-clear-btn {
+  height: auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 14px;
+  border-radius: 5px;
+  font: 700 15px/1 Barlow, Arial, sans-serif;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.select-open-btn {
+  background-color: var(--gold, #fbb03b);
+  color: #101010;
+  border: 1px solid var(--gold, #fbb03b);
+}
+
+.select-open-btn:hover:not(:disabled) {
+  background-color: #ffcb6c;
+  border-color: #ffcb6c;
+  color: #101010;
+}
+
+.select-open-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.select-clear-btn {
+  background-color: #242424;
+  color: #f8f6f1;
+  border: 1px solid #6b6b6b;
+}
+
+.select-clear-btn:hover {
+  background-color: #303030;
+  border-color: var(--gold, #fbb03b);
+  color: var(--gold, #fbb03b);
+}
+
+.select-clear-btn[hidden] {
+  display: none;
+}
+
+.select-open-btn:focus-visible,
+.select-clear-btn:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .row.select-row {
+    min-height: 44px;
+    padding-inline: 4px;
+  }
+
+  .select-bar {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .select-status {
+    font-size: 12px;
+    flex-basis: 100%;
+  }
+
+  .select-actions {
+    width: 100%;
+  }
+
+  .select-open-btn,
+  .select-clear-btn {
+    flex: 1 1 110px;
+  }
+}
+
+@media (max-width: 360px) {
+  .select-bar {
+    padding: 8px;
+  }
+
+  .select-status {
+    font-size: 11px;
+    gap: 6px;
+  }
+
+  .select-open-btn,
+  .select-clear-btn {
+    padding: 0 10px;
+    font-size: 14px;
+    flex: 1 1 90px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row.select-row,
+  .select-open-btn,
+  .select-clear-btn {
+    transition: none;
+    animation: none;
+  }
+}
+
+@media print {
+  .select-bar {
+    display: none;
+  }
+}

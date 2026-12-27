@@ -560,6 +560,49 @@ class TestValidateFlights(unittest.TestCase):
         for ref in uses_lines:
             self.assertRegex(ref, r"@[0-9a-f]{40}\s+#\s+v\d+\.\d+\.\d+")
 
+    def test_generated_schedule_rejects_deep_nesting_and_non_standard_constants(
+        self,
+    ) -> None:
+        header = (
+            "// GENERATED FILE - DO NOT EDIT DIRECTLY.\n"
+            "// Source: data/schedule.json\n"
+            "// Regenerate: python3 scripts/build_schedule.py\n"
+            "const EXIT_URL = 'https://github.com/ChiefGyk3D';\n"
+            "const SECONDS = 14;\n"
+            "const SCHEDULE = "
+        )
+        tail = (
+            ";\n"
+            "const FLIGHTS_BY_ID = Object.freeze(\n"
+            "  Object.fromEntries(\n"
+            "    [...SCHEDULE.departures, ...SCHEDULE.arrivals].map((entry) => [\n"
+            "      entry.id,\n"
+            "      Object.freeze({ ...entry }),\n"
+            "    ])\n"
+            "  )\n"
+            ");\n"
+            "const flights = SCHEDULE.departures.map((entry) => [\n"
+            "  entry.flight,\n"
+            "  entry.dest,\n"
+            "  entry.gate,\n"
+            "  entry.status,\n"
+            "]);\n"
+        )
+        deeply_nested = '{"a":' * 25 + "1" + "}" * 25
+        deep_path = self._write_fixture(header + deeply_nested + tail)
+        _, deep_errors = validate_flights_file(deep_path)
+        self.assertTrue(
+            any("nesting depth" in err for err in deep_errors), msg=deep_errors
+        )
+
+        nan_payload = '{"version":1,"seconds":NaN,"exitUrl":"https://github.com/ChiefGyk3D","departures":[]}'
+        nan_path = self._write_fixture(header + nan_payload + tail)
+        _, nan_errors = validate_flights_file(nan_path)
+        self.assertTrue(
+            any("Non-standard JSON constant" in err for err in nan_errors),
+            msg=nan_errors,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

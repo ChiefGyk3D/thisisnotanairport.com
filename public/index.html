@@ -1,42 +1,143 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>This Is Not an Airport | ChiefGyk3D</title>
-<meta name="description" content="There’s no need to announce your departure. But since you did, here's your boarding pass.">
+<title>This Is Not an Airport | ChiefGyk3D International</title>
+<meta name="description" content="There is no need to announce your departure. Since you did anyway, your Economy Minus boarding pass is ready at Gate F69.">
+<link rel="canonical" href="https://thisisnotanairport.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ChiefGyk3D International">
+<meta property="og:title" content="This Is Not an Airport | ChiefGyk3D International">
+<meta property="og:description" content="There is no need to announce your departure. Since you did anyway, your Economy Minus boarding pass is ready at Gate F69.">
+<meta property="og:url" content="https://thisisnotanairport.com/">
+<meta property="og:image" content="https://thisisnotanairport.com/og/default.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ChiefGyk3D International departures board social card with Renegade Tux showing Flight STFU 69 to Fuck Off at Gate F69, status Final Call, with headline This Is Not an Airport.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="This Is Not an Airport | ChiefGyk3D International">
+<meta name="twitter:description" content="There is no need to announce your departure. Since you did anyway, your Economy Minus boarding pass is ready at Gate F69.">
+<meta name="twitter:image" content="https://thisisnotanairport.com/og/default.png">
+<meta name="twitter:image:alt" content="ChiefGyk3D International departures board social card with Renegade Tux showing Flight STFU 69 to Fuck Off at Gate F69, status Final Call, with headline This Is Not an Airport.">
 <link rel="icon" href="tux.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="nav.css">
+<link rel="stylesheet" href="arrivals.css">
+<link rel="stylesheet" href="select.css">
+<link rel="stylesheet" href="pa.css">
+<link rel="stylesheet" href="share.css">
+<link rel="stylesheet" href="pass.css">
+<link rel="stylesheet" href="export.css">
+<link rel="stylesheet" href="eggs.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
 <main>
 <header>
 <div><small><b>///</b> CHIEFGYK3D INTERNATIONAL</small>
 <h1>THIS IS NOT AN <em>AIRPORT.</em></h1>
 <p>There’s no need to announce your departure.</p></div>
-<img src="tux.png" alt="Renegade Tux giving you the finger">
+<img id="tux-mascot" src="tux.png" alt="Renegade Tux giving you the finger">
 </header>
-<section aria-label="Departures board">
+<div id="board-shell">
+<section id="board-section" aria-label="Departures board">
 <div class="bar">
 <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="4" fill="#fbb03b"/><path d="M4 27H32V30H4ZM4 15L7 14L12 17L17 15L10 7L14 6L24 12L30 10Q35 10 31 14L10 23Z"/></svg>
 <h2>DEPARTURES</h2>
 <span class="clock">LOCAL TIME <time></time></span>
 <button id="sound" aria-label="Flap sound" aria-pressed="false" title="Toggle flap sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M16 10L21 15M16 15L21 10"/></svg></button>
 </div>
-<div class="grid labels"><span>Time</span><span>Flight</span><span>Destination</span><span>Gate</span><span>Status</span></div>
+<div id="board-tabs" class="arrivals-toolbar">
+<div class="arrivals-tablist" role="tablist" aria-label="Flight board view">
+<button type="button" id="tab-departures" class="arrivals-tab" role="tab" aria-selected="true" tabindex="0" data-tab="departures">Departures</button>
+<button type="button" id="tab-arrivals" class="arrivals-tab" role="tab" aria-selected="false" tabindex="-1" data-tab="arrivals">Arrivals</button>
+</div>
+<span id="board-mode-badge" class="arrivals-mode-badge" aria-hidden="true">OUTBOUND BOARD</span>
+<div id="board-sr-status" class="arrivals-sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+</div>
+<div class="grid labels"><span>Time</span><span>Flight</span><span id="col-place">Destination</span><span>Gate</span><span>Status</span></div>
 <div id="rows"></div>
 <div class="controls"><span id="page"></span><div id="dots"></div>
 <button id="prev" aria-label="Previous flights">‹</button>
 <button id="pause" aria-label="Pause rotation">Ⅱ</button>
 <button id="next" aria-label="Next flights">›</button></div>
+<div id="arrivals-notice" class="arrivals-notice" role="region" aria-labelledby="arrivals-notice-title" hidden>
+<h3 id="arrivals-notice-title" class="arrivals-notice-title">ARRIVALS DESK: NO DEPARTURE PASS ISSUED</h3>
+<p id="arrivals-notice-body" class="arrivals-notice-body"></p>
+<div class="arrivals-notice-actions">
+<button type="button" id="arrivals-switch-btn" class="arrivals-notice-btn arrivals-notice-btn--primary">Switch to Departures</button>
+<button type="button" id="arrivals-dismiss-btn" class="arrivals-notice-btn arrivals-notice-btn--secondary">Stay on Arrivals</button>
+</div>
+</div>
 </section>
-<footer><div><strong>Still leaving?</strong> Your boarding pass is ready.</div>
-<button id="leave">Proceed to Fuck Off <span>➜</span></button></footer>
+<footer id="board-footer"><div><strong>Still leaving?</strong> Your boarding pass is ready.</div>
+<div class="app-footer-actions">
+<button id="leave">Proceed to Fuck Off <span>➜</span></button>
+<button id="customize-checkin" type="button" class="app-secondary-btn">Customize Check-in</button>
+</div></footer>
+<div id="board-deck" class="app-board-deck">
+<div id="pa-root"></div>
+<div id="share-root"></div>
+</div>
+</div>
+<div id="nav-root"></div>
+<section id="nav-stage" class="nav-stage" hidden></section>
 </main>
 <dialog aria-labelledby="passTitle">
 <button id="close" aria-label="Close">×</button>
 <small>CHIEFGYK3D INTERNATIONAL</small><h2 id="passTitle">BOARDING PASS</h2>
 <p>ONE WAY &nbsp; / &nbsp; ECONOMY MINUS</p>
 <h2 id="dest"></h2><div id="details"></div>
+<div id="pass-qr-inline" class="app-pass-qr" aria-label="Flight QR code"></div>
 <p>Emotional baggage exceeds the carry-on limit. Please check your ego at the gate.</p>
 <button id="print">Print pass</button> <a id="exit">Exit terminal ↗</a>
+<div class="app-pass-extra-actions">
+<button id="open-pass-studio" type="button" class="app-pass-tool-btn">QR Pass &amp; PNG Export</button>
+<button id="open-checkin-from-pass" type="button" class="app-pass-tool-btn">Customize Pass</button>
+</div>
 </dialog>
-<script src="flights.js"></script><script src="board.js"></script>
+<div id="pass-studio" class="app-studio-overlay" role="dialog" aria-modal="true" aria-labelledby="pass-studio-title" hidden>
+<div class="app-studio-panel">
+<div class="app-studio-head">
+<div>
+<span class="app-studio-kicker">/// ECONOMY MINUS TERMINAL DESK</span>
+<h2 id="pass-studio-title" class="app-studio-title">BOARDING PASS STUDIO</h2>
+</div>
+<button id="pass-studio-close" type="button" class="app-studio-close" aria-label="Close boarding pass studio">×</button>
+</div>
+<div id="pass-studio-tabs" class="app-studio-tabs" role="tablist" aria-label="Pass studio views">
+<button type="button" id="studio-tab-pass" class="app-studio-tab is-active" role="tab" aria-selected="true" data-studio-tab="pass">QR Pass &amp; Export</button>
+<button type="button" id="studio-tab-checkin" class="app-studio-tab" role="tab" aria-selected="false" data-studio-tab="checkin">Check-in, Baggage &amp; Seat</button>
+</div>
+<div id="studio-panel-pass" class="app-studio-body">
+<div id="studio-pass-slot"></div>
+<div id="studio-export-slot"></div>
+</div>
+<div id="studio-panel-checkin" class="app-studio-body" hidden>
+<div id="studio-checkin-slot"></div>
+<div id="studio-baggage-slot"></div>
+<div id="studio-seats-slot"></div>
+<div class="app-studio-checkin-actions">
+<button type="button" id="studio-issue-pass" class="app-studio-primary-btn">Issue Personalized Pass</button>
+<button type="button" id="studio-reset-checkin" class="app-studio-secondary-btn">Reset Check-in</button>
+</div>
+</div>
+</div>
+</div>
+<script src="flights.js"></script>
+<script src="seasonal.js"></script>
+<script src="arrivals.js"></script>
+<script src="board.js"></script>
+<script src="select.js"></script>
+<script src="announcements.js"></script>
+<script src="pa.js"></script>
+<script src="share.js"></script>
+<script src="qr.js"></script>
+<script src="pass.js"></script>
+<script src="export.js"></script>
+<script src="nav.js"></script>
+<script src="eggs.js" data-auto-mount="false"></script>
+<script src="app.js"></script>
+</body>
 </html>

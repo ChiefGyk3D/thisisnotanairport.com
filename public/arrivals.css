@@ -1,0 +1,236 @@
+/* Scoped styles for ChiefGyk3D International Arrivals board switch (#10). */
+
+.arrivals-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid #303030;
+}
+
+.arrivals-tablist {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.arrivals-tab {
+  min-height: 44px;
+  min-width: 44px;
+  height: auto;
+  padding: 8px 18px;
+  border: 1px solid #6b6b6b;
+  border-radius: 6px;
+  background: #242424;
+  color: #f8f6f1;
+  font: normal 20px/1.1 Barlow, sans-serif;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.arrivals-tab:hover {
+  border-color: var(--gold, #fbb03b);
+  color: var(--gold, #fbb03b);
+}
+
+.arrivals-tab[aria-selected="true"] {
+  background: var(--gold, #fbb03b);
+  border-color: var(--gold, #fbb03b);
+  color: #101010;
+  font-weight: 700;
+}
+
+.arrivals-tab[aria-selected="true"]:hover {
+  background: #ffcb6c;
+  border-color: #ffcb6c;
+  color: #101010;
+}
+
+.arrivals-tab:focus-visible,
+.arrivals-notice-btn:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.arrivals-mode-badge {
+  font: bold 12px/1.3 monospace;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: #d8d8d8;
+  padding: 6px 10px;
+  border: 1px solid #4a4a4a;
+  border-radius: 4px;
+  background: #141414;
+}
+
+.arrivals-mode-badge--active {
+  border-color: var(--gold, #fbb03b);
+  color: var(--gold, #fbb03b);
+}
+
+.arrivals-tagline {
+  margin: 0;
+  color: #f0eee9;
+  font: 15px/1.4 Arial, sans-serif;
+}
+
+.arrivals-tagline[hidden] {
+  display: none;
+}
+
+.arrivals-notice {
+  margin: 12px 0 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--gold, #fbb03b);
+  border-left: 6px solid var(--gold, #fbb03b);
+  border-radius: 8px;
+  background: #1b1b1b;
+  color: #f8f6f1;
+}
+
+.arrivals-notice[hidden] {
+  display: none;
+}
+
+.arrivals-notice-title {
+  margin: 0 0 6px;
+  color: var(--gold, #fbb03b);
+  font: normal 22px/1.15 Barlow, sans-serif;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.arrivals-notice-body {
+  margin: 0 0 12px;
+  color: #f0eee9;
+  font: 15px/1.45 Arial, sans-serif;
+}
+
+.arrivals-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.arrivals-notice-btn {
+  min-height: 44px;
+  min-width: 44px;
+  height: auto;
+  padding: 8px 16px;
+  border-radius: 5px;
+  font: bold 14px/1.2 Arial, sans-serif;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.arrivals-notice-btn--primary {
+  background: var(--gold, #fbb03b);
+  border: 1px solid var(--gold, #fbb03b);
+  color: #101010;
+}
+
+.arrivals-notice-btn--primary:hover {
+  background: #ffcb6c;
+  border-color: #ffcb6c;
+  color: #101010;
+}
+
+.arrivals-notice-btn--secondary {
+  background: #242424;
+  border: 1px solid #6b6b6b;
+  color: #f8f6f1;
+}
+
+.arrivals-notice-btn--secondary:hover {
+  border-color: var(--gold, #fbb03b);
+  color: var(--gold, #fbb03b);
+}
+
+.arrivals-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 760px) {
+  .arrivals-toolbar {
+    gap: 8px;
+    padding: 10px 0;
+  }
+
+  .arrivals-tablist {
+    width: 100%;
+  }
+
+  .arrivals-tab {
+    flex: 1 1 120px;
+    font-size: 18px;
+    padding: 8px 12px;
+  }
+
+  .arrivals-mode-badge {
+    width: 100%;
+    text-align: center;
+    font-size: 11px;
+  }
+
+  .arrivals-notice {
+    padding: 12px;
+  }
+
+  .arrivals-notice-actions {
+    flex-direction: column;
+  }
+
+  .arrivals-notice-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 390px) {
+  .arrivals-tab {
+    flex: 1 1 110px;
+    font-size: 16px;
+    padding: 8px 10px;
+    letter-spacing: 0.6px;
+  }
+
+  .arrivals-notice-title {
+    font-size: 20px;
+  }
+
+  .arrivals-notice-body {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrivals-tab,
+  .arrivals-notice-btn {
+    transition: none;
+  }
+}
+
+@media print {
+  .arrivals-toolbar,
+  .arrivals-notice {
+    display: none;
+  }
+}

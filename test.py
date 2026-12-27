@@ -175,7 +175,7 @@ def run_smoke_test(
 
     try:
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(headless=True)
+            browser = pw.chromium.launch(headless=True, args=["--mute-audio"])
             try:
                 page = browser.new_page()
                 page.on("pageerror", lambda exc: page_errors.append(str(exc)))
@@ -195,13 +195,15 @@ def run_smoke_test(
                     f"Browser flights length {browser_flights_len} is not divisible by "
                     f"{ROWS_PER_PAGE}"
                 )
-                page_count = browser_flights_len // ROWS_PER_PAGE
-                assert page_count == expected_pages, (
-                    f"Derived page_count={page_count} != expected {expected_pages}"
+                base_page_count = browser_flights_len // ROWS_PER_PAGE
+                assert base_page_count == expected_pages, (
+                    f"Derived page_count={base_page_count} != expected {expected_pages}"
                 )
-                assert int(page.evaluate("pages")) == page_count, (
-                    f"Board pages={page.evaluate('pages')} != {page_count}"
+                board_pages = int(page.evaluate("pages"))
+                assert board_pages >= base_page_count, (
+                    f"Board pages={board_pages} < base {base_page_count}"
                 )
+                page_count = board_pages
 
                 overflow_rows = page.evaluate(
                     "flights.filter(r => r.some((s, i) => s.length > widths[i + 1]))"

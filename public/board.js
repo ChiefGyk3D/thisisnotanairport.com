@@ -1,6 +1,41 @@
 const $ = id => document.getElementById(id);
 const widths = [5, 8, 15, 3, 12];
-const pages = flights.length / 6;
+const baseDepartures =
+  typeof SCHEDULE !== 'undefined' && Array.isArray(SCHEDULE.departures)
+    ? SCHEDULE.departures.slice()
+    : flights.map(([flight, dest, gate, status], i) => ({
+        id: 'flight-' + (i + 1),
+        airline: 'IDGAF Airlines',
+        flight,
+        dest,
+        gate,
+        status
+      }));
+if (Array.isArray(flights) && flights.length > baseDepartures.length) {
+  for (let i = baseDepartures.length; i < flights.length; i++) {
+    const [flight, dest, gate, status] = flights[i];
+    baseDepartures.push({
+      id: 'flight-' + (i + 1),
+      airline: 'IDGAF Airlines',
+      flight,
+      dest,
+      gate,
+      status
+    });
+  }
+}
+const seasonalApi = typeof window !== 'undefined' ? window.IDGAFSeasonal : null;
+const departures =
+  seasonalApi && typeof seasonalApi.mergeSchedule === 'function'
+    ? seasonalApi.mergeSchedule(
+        baseDepartures,
+        undefined,
+        typeof seasonalApi.resolvePreviewOptions === 'function'
+          ? seasonalApi.resolvePreviewOptions()
+          : undefined
+      )
+    : baseDepartures;
+let pages = departures.length / 6;
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const compact = matchMedia('(max-width: 760px)');
 const pass = document.querySelector('dialog');
@@ -10,8 +45,19 @@ let page = 0;
 let timer = null;
 let audio = null;
 let noise = null;
+let clatterFilter = null;
+let clatterGain = null;
+let clatterDucked = false;
 let clicks = [];
 let lastFocus = null;
+let boardMode = 'departures';
+const pageByMode = { departures: 0, arrivals: 0 };
+let arrivalsEntries = null;
+let arrivalsSchedule = null;
+let selectedFlightResolver = null;
+let arrivalsLeaveHandler = null;
+const renderListeners = [];
+const passOpenListeners = [];
 const tileState = new WeakMap();
 const pad2 = n => String(n).padStart(2, '0');
 const clock = new Intl.DateTimeFormat('en-GB', {
@@ -21,24 +67,58 @@ const clock = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23'
 });
 const tick = () => {
-  document.querySelector('time').textContent = clock.format(new Date());
+  const timeEl = document.querySelector('time');
+  if (timeEl) timeEl.textContent = clock.format(new Date());
 };
 tick();
 setInterval(tick, 1000);
 const start = Math.ceil(Date.now() / 300000) * 300000 - 900000;
-const schedule = flights.map(([flight, dest, gate, status], i) => [
+const schedule = departures.map((entry, i) => [
   clock.format(start + i * 300000).slice(0, 5),
-  flight,
-  dest.toUpperCase(),
-  gate,
-  status.toUpperCase()
+  entry.flight,
+  entry.dest.toUpperCase(),
+  entry.gate,
+  entry.status.toUpperCase()
 ]);
+
+function ensureArrivalsData() {
+  if (arrivalsEntries && arrivalsSchedule) return true;
+  const api = typeof window !== 'undefined' ? window.IDGAFArrivals : null;
+  if (!api || !Array.isArray(api.ARRIVALS) || api.ARRIVALS.length < 6) {
+    return false;
+  }
+  arrivalsEntries = api.ARRIVALS.slice();
+  arrivalsSchedule = arrivalsEntries.map((entry, i) => [
+    clock.format(start + i * 300000).slice(0, 5),
+    entry.flight,
+    entry.origin.toUpperCase(),
+    entry.gate,
+    entry.status.toUpperCase()
+  ]);
+  return true;
+}
+
+function getActiveEntries() {
+  if (boardMode === 'arrivals' && ensureArrivalsData()) {
+    return arrivalsEntries;
+  }
+  return departures;
+}
+
+function getActiveSchedule() {
+  if (boardMode === 'arrivals' && ensureArrivalsData()) {
+    return arrivalsSchedule;
+  }
+  return schedule;
+}
+
 function element(parent, type, cls) {
   const el = document.createElement(type);
   el.className = cls;
   parent.append(el);
   return el;
 }
+
 const rows = Array.from({ length: 6 }, () => {
   const row = element($('rows'), 'div', 'grid row');
   row.setAttribute('role', 'img');
@@ -49,7 +129,19 @@ const rows = Array.from({ length: 6 }, () => {
   });
   return { row, cells };
 });
-const dots = Array.from({ length: pages }, () => element($('dots'), 'i', ''));
+let dots = Array.from({ length: pages }, () => element($('dots'), 'i', ''));
+
+function syncDots(totalPages) {
+  const dotsEl = $('dots');
+  if (!dotsEl) return;
+  if (dots.length !== totalPages) {
+    dotsEl.replaceChildren();
+    dots = Array.from({ length: totalPages }, () => element(dotsEl, 'i', ''));
+  }
+  dots.forEach((dot, i) => {
+    dot.className = i === page ? 'on' : '';
+  });
+}
 
 function getTileState(tile) {
   let state = tileState.get(tile);
@@ -202,21 +294,69 @@ function clearClatter() {
   clicks = [];
 }
 
+function applyClatterGain() {
+  if (!audio || !clatterGain) return;
+  const target = clatterDucked ? 0.14 : 0.72;
+  try {
+    const now = audio.currentTime;
+    clatterGain.gain.cancelScheduledValues(now);
+    clatterGain.gain.setTargetAtTime(target, now, 0.04);
+  } catch {
+    try {
+      clatterGain.gain.value = target;
+    } catch {}
+  }
+}
+
+function setClatterDucked(ducked) {
+  clatterDucked = Boolean(ducked);
+  applyClatterGain();
+}
+
 function ensureAudio() {
   if (audio && noise) return true;
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return false;
   try {
     audio = new AudioCtx();
-    noise = audio.createBuffer(1, Math.floor(audio.sampleRate * 0.04), audio.sampleRate);
+    const rate = audio.sampleRate;
+    const len = Math.max(128, Math.floor(rate * 0.024));
+    noise = audio.createBuffer(1, len, rate);
     const data = noise.getChannelData(0);
-    for (let i = 0; i < data.length; i++) {
-      data[i] = (Math.random() - 0.5) * 0.29 * Math.exp((-i * 8) / data.length);
+    // Warm mechanical Solari flap click: smoothed transient + damped woody thump.
+    let lp1 = 0;
+    let lp2 = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i / rate;
+      const white = Math.random() * 2 - 1;
+      lp1 += 0.24 * (white - lp1);
+      lp2 += 0.24 * (lp1 - lp2);
+      const clickEnv = Math.exp(-t * 280);
+      const thump =
+        0.38 * Math.sin(2 * Math.PI * 680 * t) * Math.exp(-t * 210) +
+        0.22 * Math.sin(2 * Math.PI * 1420 * t) * Math.exp(-t * 320);
+      const fadeIn = i < 16 ? i / 16 : 1;
+      data[i] = fadeIn * 0.16 * (lp2 * 1.15 * clickEnv + thump);
+    }
+    try {
+      clatterFilter = audio.createBiquadFilter();
+      clatterFilter.type = 'lowpass';
+      clatterFilter.frequency.value = 1850;
+      clatterFilter.Q.value = 0.7;
+      clatterGain = audio.createGain();
+      clatterGain.gain.value = clatterDucked ? 0.14 : 0.72;
+      clatterFilter.connect(clatterGain);
+      clatterGain.connect(audio.destination);
+    } catch {
+      clatterFilter = null;
+      clatterGain = null;
     }
     return true;
   } catch {
     audio = null;
     noise = null;
+    clatterFilter = null;
+    clatterGain = null;
     return false;
   }
 }
@@ -224,18 +364,18 @@ function ensureAudio() {
 function clatter() {
   clearClatter();
   if (!isSoundOn() || !audio || !noise || motion.matches || document.hidden) return;
-  for (let i = 0; i < 32; i++) {
+  for (let i = 0; i < 28; i++) {
     clicks.push(
       setTimeout(() => {
         if (!isSoundOn() || !audio || !noise || motion.matches || document.hidden) return;
         try {
           const src = audio.createBufferSource();
           src.buffer = noise;
-          src.playbackRate.value = 0.65 + Math.random();
-          src.connect(audio.destination);
+          src.playbackRate.value = 0.82 + Math.random() * 0.36;
+          src.connect(clatterFilter || audio.destination);
           src.start();
         } catch {}
-      }, 80 + i * 25 + Math.random() * 20)
+      }, 75 + i * 26 + Math.random() * 18)
     );
   }
 }
@@ -270,16 +410,46 @@ function arm() {
   }
 }
 
+function notifyRender() {
+  const detail = Object.freeze({
+    mode: boardMode,
+    page,
+    pages
+  });
+  for (let i = 0; i < renderListeners.length; i++) {
+    try {
+      renderListeners[i](detail);
+    } catch {}
+  }
+}
+
 function show(step) {
+  const activeEntries = getActiveEntries();
+  const activeSched = getActiveSchedule();
+  pages = Math.max(1, Math.floor(activeEntries.length / 6));
   page = (page + step + pages) % pages;
+  pageByMode[boardMode] = page;
+  const arrivalsApi = typeof window !== 'undefined' ? window.IDGAFArrivals : null;
   rows.forEach(({ row, cells }, r) => {
-    const values = schedule[page * 6 + r];
-    row.setAttribute(
-      'aria-label',
-      values
-        .map((v, i) => ['Time', 'Flight', 'Destination', 'Gate', 'Status'][i] + ' ' + v)
-        .join(', ')
-    );
+    const idx = page * 6 + r;
+    const entry = activeEntries[idx];
+    const values = activeSched[idx];
+    row.dataset.flightId = entry.id;
+    row.dataset.boardKind = boardMode === 'arrivals' ? 'arrival' : 'departure';
+    if (
+      boardMode === 'arrivals' &&
+      arrivalsApi &&
+      typeof arrivalsApi.formatRowAriaLabel === 'function'
+    ) {
+      row.setAttribute('aria-label', arrivalsApi.formatRowAriaLabel('arrival', entry, values[0]));
+    } else {
+      row.setAttribute(
+        'aria-label',
+        values
+          .map((v, i) => ['Time', 'Flight', 'Destination', 'Gate', 'Status'][i] + ' ' + v)
+          .join(', ')
+      );
+    }
     cells.forEach((list, c) => {
       const visible = list.length ? isFieldVisible(list[0].parentElement) : false;
       list.forEach((tile, i) => {
@@ -287,12 +457,11 @@ function show(step) {
       });
     });
   });
-  dots.forEach((dot, i) => {
-    dot.className = i === page ? 'on' : '';
-  });
+  syncDots(pages);
   $('page').textContent = 'PAGE ' + pad2(page + 1) + ' / ' + pad2(pages);
   clatter();
   arm();
+  notifyRender();
 }
 
 function pause(value) {
@@ -355,13 +524,144 @@ function closePass() {
   restorePassFocus();
 }
 
-$('leave').onclick = () => {
-  lastFocus = $('leave');
-  const [time, flight, dest, gate] = schedule[page * 6 + 2];
-  $('dest').textContent = dest;
-  $('details').textContent = flight + '  /  GATE ' + gate + '  /  ' + time;
+function getVisibleFlights() {
+  const activeEntries = getActiveEntries();
+  const activeSched = getActiveSchedule();
+  const out = [];
+  for (let r = 0; r < 6; r++) {
+    const idx = page * 6 + r;
+    const entry = activeEntries[idx];
+    const values = activeSched[idx];
+    if (!entry || !values) continue;
+    out.push({
+      id: entry.id,
+      airline: entry.airline || 'IDGAF Airlines',
+      time: values[0],
+      flight: values[1],
+      dest: values[2],
+      origin: entry.origin || '',
+      gate: values[3],
+      status: values[4],
+      fullDest: entry.fullDest || values[2],
+      fullOrigin: entry.fullOrigin || entry.origin || '',
+      fullStatus: entry.fullStatus || values[4],
+      note: entry.note || '',
+      kind: boardMode === 'arrivals' ? 'arrival' : 'departure'
+    });
+  }
+  return out;
+}
+
+function buildFlightRecordByIndex(idx) {
+  const entry = departures[idx];
+  const values = schedule[idx];
+  if (!entry || !values) return null;
+  return {
+    id: entry.id,
+    airline: entry.airline || 'IDGAF Airlines',
+    time: values[0],
+    flight: values[1],
+    dest: values[2],
+    gate: values[3],
+    status: values[4],
+    fullDest: entry.fullDest || values[2],
+    fullStatus: entry.fullStatus || values[4],
+    note: entry.note || '',
+    kind: 'departure'
+  };
+}
+
+function openPassForFlight(flightRecord, opts) {
+  const options = opts && typeof opts === 'object' ? opts : {};
+  if (options.triggerEl) {
+    lastFocus = options.triggerEl;
+  }
+  const target = flightRecord || buildFlightRecordByIndex(page * 6 + 2);
+  if (!target) return null;
+  const destUpper = String(target.dest || target.destination || '').toUpperCase();
+  const flightCode = String(target.flight || '');
+  const gateCode = String(target.gate || '');
+  const timeCode = String(target.time || clock.format(new Date()).slice(0, 5));
+  pass.dataset.flightId = target.id || '';
+  $('dest').textContent = destUpper;
+  $('details').textContent = flightCode + '  /  GATE ' + gateCode + '  /  ' + timeCode;
+  for (let i = 0; i < passOpenListeners.length; i++) {
+    try {
+      passOpenListeners[i](target);
+    } catch {}
+  }
   if (!pass.open) pass.showModal();
   arm();
+  return target;
+}
+
+function setMode(nextMode) {
+  const targetMode = nextMode === 'arrivals' ? 'arrivals' : 'departures';
+  if (targetMode === 'arrivals' && !ensureArrivalsData()) {
+    return boardMode;
+  }
+  if (boardMode === targetMode) {
+    return boardMode;
+  }
+  pageByMode[boardMode] = page;
+  boardMode = targetMode;
+  page = pageByMode[boardMode] || 0;
+  clearClatter();
+  settleAll();
+  if (boardMode === 'arrivals' && pass.open) {
+    pass.close();
+  }
+  show(0);
+  return boardMode;
+}
+
+function goToFlightById(flightId) {
+  if (typeof flightId !== 'string' || !flightId) {
+    return { found: false, page: -1, rowIndex: -1, flight: null };
+  }
+  if (boardMode !== 'departures') {
+    setMode('departures');
+  }
+  for (let i = 0; i < departures.length; i++) {
+    if (departures[i] && departures[i].id === flightId) {
+      const targetPage = Math.floor(i / 6);
+      const rowIndex = i % 6;
+      if (page !== targetPage) {
+        page = targetPage;
+        pageByMode.departures = page;
+        show(0);
+      }
+      return {
+        found: true,
+        page: targetPage,
+        rowIndex,
+        flight: buildFlightRecordByIndex(i)
+      };
+    }
+  }
+  return { found: false, page: -1, rowIndex: -1, flight: null };
+}
+
+$('leave').onclick = () => {
+  lastFocus = $('leave');
+  if (boardMode === 'arrivals') {
+    if (typeof arrivalsLeaveHandler === 'function') {
+      const visible = getVisibleFlights();
+      arrivalsLeaveHandler(visible[2] || visible[0] || null);
+    }
+    return;
+  }
+  let chosen = null;
+  if (typeof selectedFlightResolver === 'function') {
+    try {
+      chosen = selectedFlightResolver();
+    } catch {
+      chosen = null;
+    }
+  }
+  openPassForFlight(chosen || buildFlightRecordByIndex(page * 6 + 2), {
+    triggerEl: $('leave')
+  });
 };
 $('exit').href = EXIT_URL;
 $('close').onclick = closePass;
@@ -374,5 +674,33 @@ pass.addEventListener('close', () => {
   if (lastFocus) restorePassFocus();
 });
 $('print').onclick = () => window.print();
+
+window.IDGAFBoard = Object.freeze({
+  getMode: () => boardMode,
+  setMode,
+  getPage: () => page,
+  getPages: () => pages,
+  getVisibleFlights,
+  getAllDepartures: () => departures.slice(),
+  getDefaultFlight: () => buildFlightRecordByIndex(page * 6 + 2),
+  goToFlightById,
+  openPassForFlight,
+  closePass,
+  setClatterDucked,
+  setSelectedFlightResolver: fn => {
+    selectedFlightResolver = typeof fn === 'function' ? fn : null;
+  },
+  setArrivalsLeaveHandler: fn => {
+    arrivalsLeaveHandler = typeof fn === 'function' ? fn : null;
+  },
+  onRender: fn => {
+    if (typeof fn === 'function') renderListeners.push(fn);
+  },
+  onPassOpen: fn => {
+    if (typeof fn === 'function') passOpenListeners.push(fn);
+  },
+  settleAll
+});
+
 pause(paused);
 show(0);
