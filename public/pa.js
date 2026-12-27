@@ -386,6 +386,7 @@
     var gestureListenersAttached = false;
     var pendingTouchStart = null;
     var autoStartAttemptedWhileVisible = false;
+    var restoreGateFocusOnRearm = false;
     var deferredItem = null;
     var playbackToken = 0;
     var sharedAudio = null;
@@ -638,6 +639,18 @@
         return;
       }
 
+      if (gateOverlayEl && !gateOverlayEl.hidden) {
+        if (typeof event.preventDefault === 'function') {
+          event.preventDefault();
+        }
+        if (typeof event.stopImmediatePropagation === 'function') {
+          event.stopImmediatePropagation();
+        }
+        if (typeof event.stopPropagation === 'function') {
+          event.stopPropagation();
+        }
+      }
+
       disarmFirstGestureUnlock();
       state.armedForGesture = false;
       playNow({ rearmOnBlock: true });
@@ -649,7 +662,10 @@
       }
       gestureListenersAttached = true;
       document.addEventListener('touchstart', handleFirstGesture, true);
-      document.addEventListener('touchend', handleFirstGesture, true);
+      document.addEventListener('touchend', handleFirstGesture, {
+        capture: true,
+        passive: false
+      });
       document.addEventListener('touchcancel', handleFirstGesture, true);
       document.addEventListener('click', handleFirstGesture, true);
       document.addEventListener('keydown', handleFirstGesture, true);
@@ -864,6 +880,7 @@
       }
 
       if (gateOverlayEl) {
+        var wasGateHidden = gateOverlayEl.hidden;
         var showGateOverlay = Boolean(
           !state.destroyed &&
             state.enabled &&
@@ -873,10 +890,13 @@
         );
         if (
           !showGateOverlay &&
-          !gateOverlayEl.hidden &&
+          !wasGateHidden &&
           document.activeElement &&
           isInsideNode(gateOverlayEl, document.activeElement)
         ) {
+          if (state.enabled && state.speaking) {
+            restoreGateFocusOnRearm = true;
+          }
           try {
             toggleBtn.focus();
           } catch (_err) {
@@ -885,6 +905,19 @@
         }
         gateOverlayEl.hidden = !showGateOverlay;
         gateOverlayEl.classList.toggle('is-visible', showGateOverlay);
+        if (
+          showGateOverlay &&
+          wasGateHidden &&
+          restoreGateFocusOnRearm &&
+          gateEnterBtn
+        ) {
+          restoreGateFocusOnRearm = false;
+          try {
+            gateEnterBtn.focus();
+          } catch (_err) {
+            // Ignore focus restore errors.
+          }
+        }
       }
     }
 
@@ -1584,6 +1617,7 @@
           return;
         }
         playedConfirmed = true;
+        restoreGateFocusOnRearm = false;
         notifyAnnouncementPlayed(item);
       }
 
@@ -1694,6 +1728,7 @@
       if (state.destroyed) {
         return getState();
       }
+      restoreGateFocusOnRearm = false;
       state.enabled = false;
       state.armedForGesture = false;
       disarmFirstGestureUnlock();
@@ -1713,6 +1748,7 @@
       if (state.destroyed) {
         return getState();
       }
+      restoreGateFocusOnRearm = false;
       state.enabled = true;
       state.armedForGesture = false;
       disarmFirstGestureUnlock();
@@ -1748,6 +1784,7 @@
         return;
       }
       if (document.hidden) {
+        restoreGateFocusOnRearm = false;
         clearScheduleTimer();
         cancelActivePlayback();
         notifySpeech(false);
@@ -1816,6 +1853,7 @@
       if (state.destroyed) {
         return;
       }
+      restoreGateFocusOnRearm = false;
       state.destroyed = true;
       state.enabled = false;
       state.armedForGesture = false;
@@ -1893,10 +1931,19 @@
         ) {
           return;
         }
+        if (
+          gateOverlayEl &&
+          document.activeElement &&
+          isInsideNode(gateOverlayEl, document.activeElement)
+        ) {
+          restoreGateFocusOnRearm = true;
+        }
         state.armedForGesture = false;
         disarmFirstGestureUnlock();
         render();
-        playNow({ rearmOnBlock: true });
+        if (!playNow({ rearmOnBlock: true })) {
+          restoreGateFocusOnRearm = false;
+        }
       });
     }
     if (gateEnterBtn) {
@@ -1904,10 +1951,19 @@
         if (state.destroyed || !state.armedForGesture || !state.enabled) {
           return;
         }
+        if (
+          gateOverlayEl &&
+          document.activeElement &&
+          isInsideNode(gateOverlayEl, document.activeElement)
+        ) {
+          restoreGateFocusOnRearm = true;
+        }
         state.armedForGesture = false;
         disarmFirstGestureUnlock();
         render();
-        playNow({ rearmOnBlock: true });
+        if (!playNow({ rearmOnBlock: true })) {
+          restoreGateFocusOnRearm = false;
+        }
       });
     }
     if (gateMuteBtn) {

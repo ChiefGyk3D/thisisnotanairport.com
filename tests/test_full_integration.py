@@ -71,6 +71,13 @@ def _serve_public_with_csp() -> Iterator[str]:
         thread.join(timeout=5)
 
 
+def _dismiss_gate_overlay(page: Any) -> None:
+    """Dismiss the Gate Entry checkpoint if headless Chromium blocked autoplay."""
+    overlay = page.locator("[data-pa-gate-overlay]")
+    if overlay.count() > 0 and overlay.is_visible():
+        page.click('[data-pa-gate-action="enter"]')
+
+
 def test_homepage_static_og_and_twitter_meta_tags() -> None:
     html = (PUBLIC_DIR / "index.html").read_text(encoding="utf-8")
     assert (
@@ -193,6 +200,7 @@ def test_full_terminal_lazy_loading_tabs_selection_pa_checkin_and_eggs(
                     )
 
             # 2. Departures <-> Arrivals tab switch + Arrival-cannot-issue-pass guard.
+            _dismiss_gate_overlay(page)
             page.click("#pause")
             page.click("#tab-arrivals")
             assert page.locator("#board-section .bar h2").text_content() == "ARRIVALS"
@@ -538,6 +546,7 @@ def test_checkin_hashchange_stays_modal_only_and_keeps_board_visible() -> None:
             assert page.locator("#board-shell").is_visible()
 
             # Also verify hashchange to #checkin from an attraction wing restores #board-shell.
+            _dismiss_gate_overlay(page)
             page.click('#nav-root [data-nav-section="tsa"]')
             page.wait_for_function("() => typeof window.IDGAFTSA === 'object'")
             assert page.locator("#nav-stage").is_visible()
@@ -940,5 +949,154 @@ def test_gate_entry_overlay_full_terminal_integration() -> None:
             )
             assert not errors_kbd, errors_kbd
             ctx_kbd.close()
+
+            # Case 7 (R2-1): Clicking or touch-tapping #leave while gate overlay is visible
+            # consumes activation so <dialog> stays closed while PA unlocks pa-01-welcome,
+            # and #sound still mutes directly on first click.
+            ctx_r21_click = browser.new_context(viewport={"width": 1280, "height": 800})
+            ctx_r21_click.add_init_script(autoplay_block_script)
+            p_r21_click = ctx_r21_click.new_page()
+            errors_r21_click: list[str] = []
+            p_r21_click.on("pageerror", lambda exc: errors_r21_click.append(str(exc)))
+            p_r21_click.goto(url, wait_until="load")
+            p_r21_click.wait_for_function(
+                "() => window.IDGAFTerminal && window.IDGAFTerminal.pa.getState().armedForGesture === true"
+            )
+            assert p_r21_click.locator("[data-pa-gate-overlay]").is_visible() is True
+            p_r21_click.evaluate("() => { window.__allowPlay = true; }")
+            p_r21_click.click("#leave")
+            p_r21_click.wait_for_function(
+                "() => window.IDGAFTerminal.pa.getState().playCount === 1",
+                timeout=4000,
+            )
+            assert p_r21_click.locator("dialog").evaluate("el => el.open") is False
+            assert p_r21_click.locator("[data-pa-gate-overlay]").is_hidden() is True
+            assert (
+                p_r21_click.evaluate(
+                    "() => window.IDGAFTerminal.pa.getState().currentId"
+                )
+                == "pa-01-welcome"
+            )
+            assert not errors_r21_click, errors_r21_click
+            ctx_r21_click.close()
+
+            ctx_r21_touch = browser.new_context(
+                viewport={"width": 390, "height": 844}, has_touch=True
+            )
+            ctx_r21_touch.add_init_script(autoplay_block_script)
+            p_r21_touch = ctx_r21_touch.new_page()
+            errors_r21_touch: list[str] = []
+            p_r21_touch.on("pageerror", lambda exc: errors_r21_touch.append(str(exc)))
+            p_r21_touch.goto(url, wait_until="load")
+            p_r21_touch.wait_for_function(
+                "() => window.IDGAFTerminal && window.IDGAFTerminal.pa.getState().armedForGesture === true"
+            )
+            assert p_r21_touch.locator("[data-pa-gate-overlay]").is_visible() is True
+            p_r21_touch.evaluate("() => { window.__allowPlay = true; }")
+            p_r21_touch.locator("#leave").tap()
+            p_r21_touch.wait_for_function(
+                "() => window.IDGAFTerminal.pa.getState().playCount === 1",
+                timeout=4000,
+            )
+            p_r21_touch.wait_for_timeout(120)
+            assert p_r21_touch.locator("dialog").evaluate("el => el.open") is False
+            assert p_r21_touch.locator("[data-pa-gate-overlay]").is_hidden() is True
+            assert (
+                p_r21_touch.evaluate(
+                    "() => window.IDGAFTerminal.pa.getState().currentId"
+                )
+                == "pa-01-welcome"
+            )
+            assert not errors_r21_touch, errors_r21_touch
+            ctx_r21_touch.close()
+
+            ctx_r21_sound = browser.new_context(viewport={"width": 1280, "height": 800})
+            ctx_r21_sound.add_init_script(autoplay_block_script)
+            p_r21_sound = ctx_r21_sound.new_page()
+            errors_r21_sound: list[str] = []
+            p_r21_sound.on("pageerror", lambda exc: errors_r21_sound.append(str(exc)))
+            p_r21_sound.goto(url, wait_until="load")
+            p_r21_sound.wait_for_function(
+                "() => window.IDGAFTerminal && window.IDGAFTerminal.pa.getState().armedForGesture === true"
+            )
+            assert p_r21_sound.locator("[data-pa-gate-overlay]").is_visible() is True
+            p_r21_sound.click("#sound")
+            p_r21_sound.wait_for_timeout(120)
+            st_r21_sound = p_r21_sound.evaluate(
+                "() => window.IDGAFTerminal.pa.getState()"
+            )
+            assert st_r21_sound["enabled"] is False
+            assert st_r21_sound["playCount"] == 0
+            assert p_r21_sound.locator("[data-pa-gate-overlay]").is_hidden() is True
+            assert (
+                p_r21_sound.locator("#sound").get_attribute("aria-pressed") == "false"
+            )
+            assert not errors_r21_sound, errors_r21_sound
+            ctx_r21_sound.close()
+
+            # Case 8 (R2-2): Blocked keyboard Enter on gateEnterBtn restores focus to gateEnterBtn
+            # on re-arm; pressing Enter again after unlock plays pa-01-welcome and focuses toggleBtn.
+            blocked_no_ctx_script = """
+                (() => {
+                    window.__allowPlay = false;
+                    window.AudioContext = undefined;
+                    window.webkitAudioContext = undefined;
+                    const origPlay = HTMLMediaElement.prototype.play;
+                    HTMLMediaElement.prototype.play = function () {
+                        if (!window.__allowPlay) {
+                            return Promise.reject(
+                                new DOMException(
+                                    'play() failed because the user did not interact',
+                                    'NotAllowedError'
+                                )
+                            );
+                        }
+                        return origPlay ? origPlay.apply(this, arguments) : Promise.resolve();
+                    };
+                })();
+            """
+            ctx_r22 = browser.new_context(viewport={"width": 1280, "height": 800})
+            ctx_r22.add_init_script(blocked_no_ctx_script)
+            p_r22 = ctx_r22.new_page()
+            errors_r22: list[str] = []
+            p_r22.on("pageerror", lambda exc: errors_r22.append(str(exc)))
+            p_r22.goto(url, wait_until="load")
+            p_r22.wait_for_function(
+                "() => window.IDGAFTerminal && window.IDGAFTerminal.pa.getState().armedForGesture === true"
+            )
+            p_r22.focus('[data-pa-gate-action="enter"]')
+            p_r22.keyboard.press("Enter")
+            p_r22.wait_for_function(
+                "() => window.IDGAFTerminal.pa.getState().armedForGesture === true && "
+                "window.IDGAFTerminal.pa.getState().speaking === false",
+                timeout=4000,
+            )
+            p_r22.wait_for_timeout(80)
+            assert p_r22.locator("[data-pa-gate-overlay]").is_visible() is True
+            assert (
+                p_r22.evaluate(
+                    "() => document.activeElement && document.activeElement.getAttribute('data-pa-gate-action')"
+                )
+                == "enter"
+            )
+            p_r22.evaluate("() => { window.__allowPlay = true; }")
+            p_r22.keyboard.press("Enter")
+            p_r22.wait_for_function(
+                "() => window.IDGAFTerminal.pa.getState().playCount === 1",
+                timeout=4000,
+            )
+            st_r22 = p_r22.evaluate("() => window.IDGAFTerminal.pa.getState()")
+            assert st_r22["enabled"] is True
+            assert st_r22["playCount"] == 1
+            assert st_r22["currentId"] == "pa-01-welcome"
+            assert p_r22.locator("[data-pa-gate-overlay]").is_hidden() is True
+            assert (
+                p_r22.evaluate(
+                    "() => document.activeElement && document.activeElement.getAttribute('data-pa-action')"
+                )
+                == "toggle"
+            )
+            assert not errors_r22, errors_r22
+            ctx_r22.close()
         finally:
             browser.close()

@@ -59,6 +59,13 @@ def page_with_errors(browser: Browser) -> Iterator[tuple[Page, list[str]]]:
         context.close()
 
 
+def _dismiss_gate_overlay(page: Page) -> None:
+    """Dismiss the Gate Entry checkpoint if headless Chromium blocked autoplay."""
+    overlay = page.locator("[data-pa-gate-overlay]")
+    if overlay.count() > 0 and overlay.is_visible():
+        page.click('[data-pa-gate-action="enter"]')
+
+
 def _advance_to_page(page: Page, target_page: int) -> None:
     """Advance the departures board from page 0 to target_page."""
     for _ in range(target_page):
@@ -81,6 +88,8 @@ def test_mobile_viewport_dialog_pause_and_focus_return(
 
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert page.evaluate("page") == 0
+
+    _dismiss_gate_overlay(page)
 
     # Open boarding pass and verify it displays the third visible flight.
     page.click("#leave")
@@ -162,6 +171,7 @@ def test_print_media_shows_only_unclipped_boarding_pass(
     page, errors = page_with_errors
     page.set_viewport_size({"width": sheet_width, "height": sheet_height})
     page.goto(INDEX_URI)
+    _dismiss_gate_overlay(page)
     page.click("#pause")
     _advance_to_page(page, board_page)
 
@@ -293,6 +303,7 @@ def test_print_pdf_renders_single_page(
     page, errors = page_with_errors
     page.set_viewport_size({"width": sheet_width, "height": sheet_height})
     page.goto(INDEX_URI)
+    _dismiss_gate_overlay(page)
     page.click("#pause")
     _advance_to_page(page, 2)  # Max-length 15-char destination (YOUR MOMS HOUSE).
     page.click("#leave")
@@ -311,6 +322,7 @@ def test_sound_toggles_pa_without_board_flap_clatter(
     page, errors = page_with_errors
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(INDEX_URI)
+    _dismiss_gate_overlay(page)
     page.click("#pause")
 
     sound_btn = page.locator("#sound")

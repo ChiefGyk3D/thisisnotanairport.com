@@ -3439,6 +3439,255 @@ def test_oversized_chime_duration_and_multi_source_chime_guard(browser, tmp_path
         page.close()
 
 
+def test_gate_prompt_consumes_outside_activation_and_preserves_sound_mute(
+    browser, tmp_path: Path
+):
+    """R2-1: Click, touch-tap, or Enter outside gate card unlocks PA without activating underlying controls; #sound still mutes."""
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        gate_prompt=True,
+        transcript_duration_ms=250,
+    )
+    block_script = """
+        (function () {
+          window.__allowPlay = false;
+          var origPlay = HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play = function () {
+            if (!window.__allowPlay) {
+              return Promise.reject(
+                new DOMException('Autoplay blocked', 'NotAllowedError')
+              );
+            }
+            return origPlay.apply(this, arguments);
+          };
+        })();
+    """
+    install_target_js = """() => {
+      window.__outsideActionClicks = 0;
+      var btn = document.createElement('button');
+      btn.id = 'outside-action-btn';
+      btn.type = 'button';
+      btn.textContent = 'Outside Action';
+      btn.addEventListener('click', function () {
+        window.__outsideActionClicks += 1;
+      });
+      document.querySelector('.bar').appendChild(btn);
+    }"""
+
+    with StrictCspServer(site) as server:
+        # 1. Mouse click on an underlying action button dismisses gate and starts PA without firing button click.
+        p_click = browser.new_page(viewport={"width": 1280, "height": 800})
+        errors_click: list[str] = []
+        p_click.on("pageerror", lambda err: errors_click.append(str(err)))
+        p_click.add_init_script(block_script)
+        p_click.goto(f"{server.url}/index.html", wait_until="networkidle")
+        p_click.wait_for_function(
+            "() => window.__pa.getState().armedForGesture === true"
+        )
+        assert p_click.locator("[data-pa-gate-overlay]").is_visible() is True
+        p_click.evaluate(install_target_js)
+        p_click.evaluate("() => { window.__allowPlay = true; }")
+
+        p_click.click("#outside-action-btn")
+        p_click.wait_for_function(
+            "() => window.__pa.getState().playCount === 1", timeout=4000
+        )
+        assert p_click.locator("[data-pa-gate-overlay]").is_hidden() is True
+        st_click = p_click.evaluate("window.__pa.getState()")
+        assert st_click["currentId"] == "pa-01-welcome"
+        assert st_click["armedForGesture"] is False
+        assert p_click.evaluate("window.__outsideActionClicks") == 0
+        assert errors_click == []
+        p_click.close()
+
+        # 2. Touch tap (touchstart + touchend) outside gate card suppresses synthetic click and starts PA.
+        ctx_touch = browser.new_context(
+            viewport={"width": 390, "height": 844}, has_touch=True
+        )
+        ctx_touch.add_init_script(block_script)
+        p_touch = ctx_touch.new_page()
+        errors_touch: list[str] = []
+        p_touch.on("pageerror", lambda err: errors_touch.append(str(err)))
+        p_touch.goto(f"{server.url}/index.html", wait_until="networkidle")
+        p_touch.wait_for_function(
+            "() => window.__pa.getState().armedForGesture === true"
+        )
+        assert p_touch.locator("[data-pa-gate-overlay]").is_visible() is True
+        p_touch.evaluate(install_target_js)
+        p_touch.evaluate("() => { window.__allowPlay = true; }")
+
+        p_touch.locator("#outside-action-btn").tap()
+        p_touch.wait_for_function(
+            "() => window.__pa.getState().playCount === 1", timeout=4000
+        )
+        p_touch.wait_for_timeout(120)
+        assert p_touch.locator("[data-pa-gate-overlay]").is_hidden() is True
+        st_touch = p_touch.evaluate("window.__pa.getState()")
+        assert st_touch["currentId"] == "pa-01-welcome"
+        assert st_touch["armedForGesture"] is False
+        assert p_touch.evaluate("window.__outsideActionClicks") == 0
+        assert errors_touch == []
+        ctx_touch.close()
+
+        # 3. Direct touchstart + touchend dispatch verifies defaultPrevented is true on touchend.
+        ctx_ev = browser.new_context(
+            viewport={"width": 390, "height": 844}, has_touch=True
+        )
+        ctx_ev.add_init_script(block_script)
+        p_ev = ctx_ev.new_page()
+        errors_ev: list[str] = []
+        p_ev.on("pageerror", lambda err: errors_ev.append(str(err)))
+        p_ev.goto(f"{server.url}/index.html", wait_until="networkidle")
+        p_ev.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+        p_ev.evaluate(install_target_js)
+        p_ev.evaluate("() => { window.__allowPlay = true; }")
+        touchend_prevented = p_ev.evaluate(
+            """() => {
+              var target = document.getElementById('outside-action-btn');
+              var rect = target.getBoundingClientRect();
+              var x = rect.left + rect.width / 2;
+              var y = rect.top + rect.height / 2;
+              var touchInit = {
+                identifier: 2,
+                target: target,
+                clientX: x,
+                clientY: y,
+                pageX: x,
+                pageY: y
+              };
+              var touch = typeof Touch === 'function' ? new Touch(touchInit) : touchInit;
+              var ts = new Event('touchstart', { bubbles: true, cancelable: true });
+              Object.defineProperty(ts, 'touches', { value: [touch] });
+              Object.defineProperty(ts, 'changedTouches', { value: [touch] });
+              target.dispatchEvent(ts);
+
+              var te = new Event('touchend', { bubbles: true, cancelable: true });
+              Object.defineProperty(te, 'touches', { value: [] });
+              Object.defineProperty(te, 'changedTouches', { value: [touch] });
+              target.dispatchEvent(te);
+              return te.defaultPrevented;
+            }"""
+        )
+        assert touchend_prevented is True
+        p_ev.wait_for_function(
+            "() => window.__pa.getState().playCount === 1", timeout=4000
+        )
+        assert p_ev.locator("[data-pa-gate-overlay]").is_hidden() is True
+        assert p_ev.evaluate("window.__outsideActionClicks") == 0
+        assert errors_ev == []
+        ctx_ev.close()
+
+        # 4. #sound remains directly clickable on first click without interception.
+        p_sound = browser.new_page(viewport={"width": 1280, "height": 800})
+        errors_sound: list[str] = []
+        p_sound.on("pageerror", lambda err: errors_sound.append(str(err)))
+        p_sound.add_init_script(block_script)
+        p_sound.goto(f"{server.url}/index.html", wait_until="networkidle")
+        p_sound.wait_for_function(
+            "() => window.__pa.getState().armedForGesture === true"
+        )
+        assert p_sound.get_attribute("#sound", "aria-pressed") == "false"
+        p_sound.click("#sound")
+        p_sound.wait_for_timeout(120)
+        assert p_sound.get_attribute("#sound", "aria-pressed") == "true"
+        assert p_sound.evaluate("window.__pa.getState().playCount") == 0
+        assert errors_sound == []
+        p_sound.close()
+
+
+def test_gate_prompt_restores_focus_to_enter_btn_on_blocked_rearm(
+    browser, tmp_path: Path
+):
+    """R2-2: Pressing Enter on gateEnterBtn while still blocked restores focus to gateEnterBtn for keyboard retry."""
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        gate_prompt=True,
+        transcript_duration_ms=250,
+    )
+    block_script = """
+        (function () {
+          window.__allowPlay = false;
+          window.AudioContext = undefined;
+          window.webkitAudioContext = undefined;
+          var origPlay = HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play = function () {
+            if (!window.__allowPlay) {
+              return Promise.reject(
+                new DOMException('Autoplay still blocked', 'NotAllowedError')
+              );
+            }
+            return origPlay.apply(this, arguments);
+          };
+        })();
+    """
+    with StrictCspServer(site) as server:
+        page = browser.new_page(viewport={"width": 1280, "height": 800})
+        errors: list[str] = []
+        page.on("pageerror", lambda err: errors.append(str(err)))
+        page.add_init_script(block_script)
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+        assert page.locator("[data-pa-gate-overlay]").is_visible() is True
+
+        # Focus gateEnterBtn and press Enter while NotAllowedError still blocks playback.
+        page.focus('[data-pa-gate-action="enter"]')
+        page.keyboard.press("Enter")
+        page.wait_for_function(
+            "() => window.__pa.getState().armedForGesture === true && "
+            "window.__pa.getState().speaking === false",
+            timeout=4000,
+        )
+        page.wait_for_timeout(80)
+
+        assert page.locator("[data-pa-gate-overlay]").is_visible() is True
+        active_after_block = page.evaluate(
+            """() => ({
+              gateAction: document.activeElement
+                ? document.activeElement.getAttribute('data-pa-gate-action')
+                : null,
+              paAction: document.activeElement
+                ? document.activeElement.getAttribute('data-pa-action')
+                : null
+            })"""
+        )
+        assert active_after_block["gateAction"] == "enter", (
+            f"Expected focus restored to gateEnterBtn, got {active_after_block}"
+        )
+        assert active_after_block["paAction"] is None
+
+        # Allow playback and press Enter again: retries Sound On (does not mute toggleBtn).
+        page.evaluate("() => { window.__allowPlay = true; }")
+        page.keyboard.press("Enter")
+        page.wait_for_function(
+            "() => window.__pa.getState().playCount === 1", timeout=4000
+        )
+
+        st_ok = page.evaluate("window.__pa.getState()")
+        assert st_ok["enabled"] is True
+        assert st_ok["playCount"] == 1
+        assert st_ok["currentId"] == "pa-01-welcome"
+        assert st_ok["armedForGesture"] is False
+        assert page.locator("[data-pa-gate-overlay]").is_hidden() is True
+        assert (
+            page.evaluate(
+                "() => document.activeElement && document.activeElement.getAttribute('data-pa-action')"
+            )
+            == "toggle"
+        )
+        assert errors == []
+        page.close()
+
+
 def test_static_hygiene_zero_em_dashes_no_innerhtml_no_inline_styles():
     pa_js = (PUBLIC_DIR / "pa.js").read_text(encoding="utf-8")
     pa_css = (PUBLIC_DIR / "pa.css").read_text(encoding="utf-8")
