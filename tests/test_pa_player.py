@@ -2203,6 +2203,255 @@ def test_destroy_while_armed_or_mid_playback_cleans_listeners_timers_and_audio(
         page.close()
 
 
+def test_unsafe_audio_sources_rejected_with_zero_http_requests(browser, tmp_path: Path):
+    """isSafeLocalSrc rejects traversal, percent-encoded, root, and external sources with zero requests."""
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome"},
+        chime_available=False,
+        write_chime_wav=False,
+        write_voice_wavs={"pa-01-welcome"},
+        transcript_duration_ms=120,
+    )
+    with StrictCspServer(site) as server:
+        page = browser.new_page()
+        page_errors: list[str] = []
+        external_requests: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.on(
+            "request",
+            lambda req: (
+                external_requests.append(req.url) if "evil.example" in req.url else None
+            ),
+        )
+        page.add_init_script(
+            """
+            window.AudioContext = undefined;
+            window.webkitAudioContext = undefined;
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        requests_before = len(server.requests)
+
+        result = page.evaluate(
+            """() => {
+              var unsafeSrcs = [
+                'audio/%2e%2e/index.html',
+                'audio/%2f..%2findex.html',
+                '/index.html',
+                'https://evil.example/a.mp3',
+                '//evil.example/a.mp3',
+                '../secret.wav'
+              ];
+              var host = document.createElement('div');
+              document.body.appendChild(host);
+              var item = {
+                id: 'pa-unsafe-test',
+                number: 99,
+                pool: 'standard',
+                weight: 1,
+                topic: 'unsafe_test',
+                title: 'Unsafe Source Test',
+                flightCode: null,
+                flightId: null,
+                scheduleId: null,
+                gate: null,
+                transcript: 'Testing unsafe source rejection.',
+                audioReady: true,
+                sources: unsafeSrcs.map(function (src) {
+                  return { type: 'audio/mpeg', src: src };
+                })
+              };
+              var catalog = {
+                playback: window.IDGAFAnnouncements.playback,
+                chime: {
+                  available: true,
+                  postPauseMs: 10,
+                  sources: unsafeSrcs.map(function (src) {
+                    return { type: 'audio/mpeg', src: src };
+                  })
+                },
+                items: [item],
+                byId: function (id) {
+                  return id === item.id ? item : null;
+                }
+              };
+              var inst = window.IDGAFPA.mount(host, {
+                catalog: catalog,
+                transcriptDurationMs: 120
+              });
+              inst.playNow({ announcementId: item.id });
+              var st = inst.getState();
+              inst.destroy();
+              host.remove();
+              return st;
+            }"""
+        )
+        page.wait_for_timeout(150)
+
+        assert result["audioRequestsAttempted"] == 0
+        assert result["audioMode"] == "unavailable"
+        assert external_requests == []
+        assert server.requests[requests_before:] == []
+        assert page_errors == []
+        page.close()
+
+
+def test_webaudio_schedule_notes_stops_osc_when_overtone_start_throws(
+    browser, tmp_path: Path
+):
+    """scheduleNotes() stops and disconnects osc if overtone.start() throws."""
+    site = build_harness_site(
+        tmp_path,
+        ready_ids=set(),
+        chime_available=False,
+        write_chime_wav=False,
+        transcript_duration_ms=150,
+    )
+    with StrictCspServer(site) as server:
+        page = browser.new_page()
+        page_errors: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              window.__oscRecords = [];
+              window.__gainRecords = [];
+              function FaultyAudioContext() {
+                this.state = 'running';
+                this.currentTime = 1;
+                this.destination = {};
+              }
+              FaultyAudioContext.prototype.createOscillator = function () {
+                var idx = window.__oscRecords.length;
+                var rec = {
+                  index: idx,
+                  started: 0,
+                  stopped: 0,
+                  disconnected: 0
+                };
+                window.__oscRecords.push(rec);
+                return {
+                  type: 'sine',
+                  frequency: { setValueAtTime: function () {} },
+                  connect: function () {},
+                  start: function () {
+                    rec.started += 1;
+                    if (idx === 1) {
+                      throw new Error('simulated overtone.start failure');
+                    }
+                  },
+                  stop: function () {
+                    rec.stopped += 1;
+                  },
+                  disconnect: function () {
+                    rec.disconnected += 1;
+                  }
+                };
+              };
+              FaultyAudioContext.prototype.createGain = function () {
+                var rec = { disconnected: 0 };
+                window.__gainRecords.push(rec);
+                return {
+                  gain: {
+                    setValueAtTime: function () {},
+                    exponentialRampToValueAtTime: function () {}
+                  },
+                  connect: function () {},
+                  disconnect: function () {
+                    rec.disconnected += 1;
+                  }
+                };
+              };
+              FaultyAudioContext.prototype.close = function () {
+                this.state = 'closed';
+                return Promise.resolve();
+              };
+              window.AudioContext = FaultyAudioContext;
+              window.webkitAudioContext = FaultyAudioContext;
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+
+        page.evaluate(
+            "() => { window.__pa.playNow({ announcementId: 'pa-01-welcome' }); }"
+        )
+        page.wait_for_function(
+            "() => window.__pa.getState().speaking === false", timeout=4000
+        )
+
+        osc_records = page.evaluate("window.__oscRecords")
+        gain_records = page.evaluate("window.__gainRecords")
+        assert len(osc_records) == 2
+        assert osc_records[0]["started"] == 1
+        assert osc_records[0]["stopped"] >= 1
+        assert osc_records[0]["disconnected"] >= 1
+        assert osc_records[1]["started"] == 1
+        assert osc_records[1]["disconnected"] >= 1
+        assert len(gain_records) == 2
+        assert all(rec["disconnected"] >= 1 for rec in gain_records)
+        assert page.evaluate("window.__pa.getState().audioMode") == "unavailable"
+        assert page_errors == []
+        page.close()
+
+
+def test_arm_schedule_timer_clamps_delay_to_max_32bit_timeout(browser, tmp_path: Path):
+    """armScheduleTimer() clamps nextDelayMs above 2147483647 to 2147483647."""
+    site = build_harness_site(tmp_path, transcript_duration_ms=120)
+    with StrictCspServer(site) as server:
+        page = browser.new_page()
+        page_errors: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+
+        result = page.evaluate(
+            """() => {
+              var recordedDelays = [];
+              var origSetTimeout = window.setTimeout;
+              window.setTimeout = function (fn, delay) {
+                recordedDelays.push(delay);
+                return origSetTimeout.apply(window, arguments);
+              };
+              var host = document.createElement('div');
+              document.body.appendChild(host);
+              var baseItems = window.IDGAFAnnouncements.items;
+              var catalog = {
+                playback: window.IDGAFAnnouncements.playback,
+                chime: { available: false, postPauseMs: 10, sources: [] },
+                items: baseItems,
+                byId: window.IDGAFAnnouncements.byId,
+                createScheduler: function () {
+                  return {
+                    next: function () { return baseItems[0]; },
+                    nextDelayMs: function () { return 2147483648 + 50000; },
+                    reset: function () {}
+                  };
+                }
+              };
+              var inst = window.IDGAFPA.mount(host, {
+                catalog: catalog,
+                transcriptDurationMs: 120
+              });
+              inst.enable({ immediate: false });
+              var st = inst.getState();
+              inst.destroy();
+              host.remove();
+              window.setTimeout = origSetTimeout;
+              return {
+                state: st,
+                recordedDelays: recordedDelays
+              };
+            }"""
+        )
+
+        assert result["state"]["timerActive"] is True
+        assert result["state"]["nextDelayMs"] == 2147483647
+        assert result["recordedDelays"] == [2147483647]
+        assert page_errors == []
+        page.close()
+
+
 def test_static_hygiene_zero_em_dashes_no_innerhtml_no_inline_styles():
     pa_js = (PUBLIC_DIR / "pa.js").read_text(encoding="utf-8")
     pa_css = (PUBLIC_DIR / "pa.css").read_text(encoding="utf-8")

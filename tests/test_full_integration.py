@@ -5,6 +5,7 @@ from __future__ import annotations
 import functools
 import http.server
 import threading
+import urllib.parse
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -109,13 +110,19 @@ def test_full_terminal_lazy_loading_tabs_selection_pa_checkin_and_eggs(
                 ),
             )
 
+            base_parsed = urllib.parse.urlparse(base_url)
+
             def _on_request(req: Any) -> None:
                 url = str(req.url)
-                if url.startswith(("http://", "https://")):
-                    if not url.startswith(base_url):
+                parsed = urllib.parse.urlparse(url)
+                if parsed.scheme in ("http", "https"):
+                    if (parsed.scheme, parsed.netloc) != (
+                        base_parsed.scheme,
+                        base_parsed.netloc,
+                    ):
                         external_requests.append(url)
                     else:
-                        requested_paths.append(url[len(base_url) :])
+                        requested_paths.append(parsed.path)
 
             page.on("request", _on_request)
 

@@ -8,6 +8,7 @@
   var DEFAULT_MAX_SECONDS = 90;
   var DEFAULT_RARE_CHANCE = 0.05;
   var DEFAULT_CHIME_PAUSE_MS = 250;
+  var MAX_TIMEOUT_MS = 2147483647;
   var CHIME_NOTES_HZ = [392.0, 493.88, 587.33, 783.99];
   var IDLE_TRANSCRIPT =
     'PA is silent. Turn on Gate PA or press Play Next for terminal announcements.';
@@ -98,10 +99,17 @@
     if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) || /^\/\//.test(trimmed)) {
       return false;
     }
-    if (/\\/.test(trimmed) || /(^|\/)\.\.(\/|$)/.test(trimmed)) {
+    if (
+      /\\/.test(trimmed) ||
+      /(^|\/)\.\.(\/|\?|#|$)/.test(trimmed) ||
+      /%2e|%2f|%5c/i.test(trimmed)
+    ) {
       return false;
     }
     if (/[\u0000-\u001f\u007f]/.test(trimmed)) {
+      return false;
+    }
+    if (!/^(?:\.\/)?audio\/.+/.test(trimmed)) {
       return false;
     }
     return true;
@@ -801,7 +809,7 @@
       if (typeof delayMs !== 'number' || !isFinite(delayMs) || delayMs < 100) {
         delayMs = DEFAULT_MIN_SECONDS * 1000;
       }
-      delayMs = Math.round(delayMs);
+      delayMs = Math.min(Math.round(delayMs), MAX_TIMEOUT_MS);
       state.timerActive = true;
       state.nextDelayMs = delayMs;
       scheduleTimer = setTimeout(function () {
@@ -1092,12 +1100,12 @@
             gain.connect(audioContext.destination);
             overtoneGain.connect(audioContext.destination);
 
+            activeWebNodes.push(osc, overtone, gain, overtoneGain);
+
             osc.start(startAt);
             overtone.start(startAt);
             osc.stop(startAt + noteDuration + 0.02);
             overtone.stop(startAt + noteDuration + 0.02);
-
-            activeWebNodes.push(osc, overtone, gain, overtoneGain);
           }
 
           var totalMs = Math.round(
