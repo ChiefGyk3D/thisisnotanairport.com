@@ -527,7 +527,7 @@
   color: #ffcb6c;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (min-height: 501px) {
   .nav-shell {
     display: flex;
     align-items: stretch;
@@ -537,15 +537,22 @@
   .nav-signbar {
     flex: 0 0 auto;
     flex-wrap: nowrap;
-    gap: 5px;
-    padding: 6px 10px;
+    gap: 4px;
+    padding: 6px 8px;
     border-bottom: 0;
     border-right: 2px solid #101010;
   }
 
+  .nav-signbar-mark {
+    font-size: 13px;
+  }
+
   .nav-signbar-title {
-    font-size: 15px;
-    white-space: nowrap;
+    font-size: 12px;
+    font-size: clamp(12px, 1.05cqw, 14px);
+    line-height: 1.05;
+    max-width: 76px;
+    white-space: normal;
   }
 
   .nav-signbar-sub {
@@ -556,8 +563,10 @@
     flex: 1 1 auto;
     flex-wrap: nowrap;
     align-items: center;
-    gap: 5px;
-    padding: 4px 8px;
+    justify-content: space-between;
+    gap: 4px;
+    gap: clamp(3px, 0.42cqw, 6px);
+    padding: 6px 8px;
     overflow-x: auto;
     scrollbar-width: thin;
   }
@@ -569,19 +578,24 @@
   .nav-shell .nav-btn,
   .nav-shell a.nav-btn {
     min-height: 44px;
-    padding: 6px 8px;
-    gap: 5px;
-    font-size: 14px;
-    letter-spacing: 0.03em;
+    padding: 6px 5px;
+    padding: 6px clamp(4px, 0.5cqw, 7px);
+    gap: 4px;
+    gap: clamp(3px, 0.35cqw, 5px);
+    font-size: 12.5px;
+    font-size: clamp(11.5px, 1.18cqw, 14px);
+    letter-spacing: 0.02em;
   }
 
   .nav-code {
-    padding: 2px 4px;
-    font-size: 11px;
+    padding: 1px 3px;
+    font-size: 10px;
+    font-size: clamp(9.5px, 0.9cqw, 11px);
+    letter-spacing: 0.04em;
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1023px), (max-height: 500px) {
   .nav-shell {
     margin: 8px 0 12px;
   }
@@ -621,7 +635,19 @@
     font-size: 15px;
     padding: 8px 12px;
   }
+}
 
+@media (max-height: 500px) {
+  .nav-shell {
+    margin: 6px 0 8px;
+  }
+
+  .nav-signbar {
+    padding: 4px 10px;
+  }
+}
+
+@media (max-width: 760px) {
   .nav-stage-header {
     padding: 12px 14px;
   }

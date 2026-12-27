@@ -5,7 +5,7 @@ body{margin:0;background:radial-gradient(ellipse at 68% 0,#30251955,transparent 
 main{width:min(94%,1140px);margin:auto;container-type:inline-size;padding-bottom:24px}
 header{position:relative;display:flex;align-items:center;height:auto;min-height:19cqw;overflow:hidden;padding:6px 27% 6px 1cqw;background:url(sky.svg) right bottom/49% auto no-repeat}
 header div{z-index:1}
-header img{height:110%;position:absolute;right:7%;top:4%;filter:drop-shadow(0 2px 14px #0008)}
+header img{height:100%;position:absolute;right:7%;top:2%;filter:drop-shadow(0 2px 14px #0008)}
 small,.labels,.controls,.clock{font:bold 13px monospace;letter-spacing:1.6px}
 small,em,time,.labels,#dest{color:var(--gold);font-style:normal}
 b{letter-spacing:-.05em;font:italic 900 1.3em Arial;margin-right:6px}
@@ -43,19 +43,22 @@ footer{justify-content:space-between;padding:2.2cqw .5cqw;color:#ccc;font-size:1
 strong{font-size:2.5cqw;color:white;vertical-align:middle;margin-right:5px}
 #leave{display:flex;gap:22px;text-transform:uppercase;padding:0 24px;font-size:24px;height:54px;border:none;box-shadow:0 3px #946012}
 #leave:hover,#print:hover{background:#ffcb6c}
-dialog{width:min(420px,94vw);color:white;background:#202020;border:1px solid #555;border-top:8px solid var(--gold);padding:28px;border-radius:8px}
+dialog{width:min(420px,94vw);max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow-y:auto;color:white;background:#202020;border:1px solid #555;border-top:8px solid var(--gold);padding:28px;border-radius:8px}
 dialog::backdrop{background:#000c}
 dialog h2{font-size:40px;margin:12px 0}
 dialog p{margin:18px 0}
 #details{border-block:1px dashed #aaa;padding:15px 0;font:bold 15px monospace}
-#close{position:absolute;right:9px;top:9px}
-dialog a,#print{font:bold 15px Arial;padding:0 12px;text-decoration:none}
+#close{position:absolute;right:9px;top:9px;min-width:44px;min-height:44px;height:auto}
+dialog a,#print{font:bold 15px Arial;padding:0 12px;text-decoration:none;min-height:44px;height:auto}
+@media(max-width:1023px),(pointer:coarse){
+#sound,.controls button{min-width:44px;min-height:44px;height:44px}
+}
 @media(max-width:760px){
 header{min-height:30cqw;padding-right:26%;background-size:37%}
-header img{right:0;height:88%;top:17%}
-small{font-size:2.25cqw;letter-spacing:1px}
+header img{right:0;height:88%;top:17%;max-width:26%;object-fit:contain}
+small{font-size:clamp(10px,2.25cqw,13px);letter-spacing:1px}
 h1{font-size:8cqw}
-header p{font-size:3.3cqw}
+header p{font-size:clamp(12px,3.15cqw,17px)}
 .bar{gap:8px;padding:10px 0}
 .bar>svg{width:26px}
 h2{font-size:26px}
@@ -63,7 +66,7 @@ h2{font-size:26px}
 time{font-size:4.3cqw}
 .grid{grid-template-columns:8fr 15fr 12fr;gap:2cqw}
 .grid>*:is(:first-child,:nth-child(4)){display:none}
-.labels{font-size:2.8cqw;letter-spacing:1px;padding:12px 0 6px}
+.labels{font-size:clamp(10px,2.8cqw,14px);letter-spacing:1px;padding:12px 0 6px}
 .tile{height:6.8cqw}
 .tile i{font-size:4.7cqw;line-height:6.8cqw;border-radius:2px}
 .row{padding:1.3cqw 0}
@@ -73,13 +76,25 @@ footer{flex-direction:column;font-size:14px;padding:22px 0}
 strong{font-size:20px}
 #leave{width:100%;justify-content:center}
 }
+@media(max-width:480px),(max-height:500px){
+dialog{padding:14px 16px}
+dialog small{display:block;padding-right:48px}
+dialog h2{font-size:24px;margin:6px 0}
+dialog p{margin:8px 0;font-size:14px}
+#details{padding:8px 0;font-size:13px}
+}
 @media(prefers-reduced-motion:reduce){.top,.bottom{display:none}}
-@media print{main,dialog button,dialog a{display:none}dialog,dialog *{color:black!important;background:white!important}dialog::backdrop{background:white}}
+@media print{main,dialog button,dialog a{display:none}dialog{max-height:none;overflow:visible}dialog,dialog *{color:black!important;background:white!important}dialog::backdrop{background:white}}
 #pause.play:before{content:"";border:7px solid transparent;border-left:11px solid currentColor;border-right:0}
 @media(max-width:760px){
 header{background-position:right -1cqw bottom -2.5cqw}
-header p{font-size:3.15cqw}
 .tile:after{height:.6px}
+}
+@media(max-height:500px){
+header{min-height:76px;padding:6px 24% 6px 10px}
+header h1{font-size:clamp(24px,5cqw,36px)}
+header p{font-size:clamp(12px,2.2cqw,15px)}
+header img{height:94%;top:4%;max-width:24%;object-fit:contain}
 }
 @media(max-width:360px){
 footer div{font-size:12px}

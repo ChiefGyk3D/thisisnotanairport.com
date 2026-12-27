@@ -204,7 +204,7 @@
 
 .share-sr-input {
   position: fixed;
-  top: -9999px;
+  top: 0;
   left: -9999px;
   width: 1px;
   height: 1px;

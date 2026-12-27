@@ -221,6 +221,31 @@
   }
 }
 
+@media (min-width: 520px) and (max-height: 500px) {
+  .arrivals-toolbar {
+    flex-wrap: nowrap;
+    padding: 6px 0;
+    gap: 8px;
+  }
+
+  .arrivals-tablist {
+    width: auto;
+    flex-wrap: nowrap;
+  }
+
+  .arrivals-tab {
+    flex: 0 0 auto;
+    font-size: 16px;
+    padding: 6px 14px;
+  }
+
+  .arrivals-mode-badge {
+    width: auto;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .arrivals-tab,
   .arrivals-notice-btn {

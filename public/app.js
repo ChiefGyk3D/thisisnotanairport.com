@@ -33,6 +33,21 @@
 
   var CANONICAL_ORIGIN = 'https://thisisnotanairport.com';
 
+  function focusWithoutScroll(el) {
+    if (!el || typeof el.focus !== 'function' || el.isConnected === false) {
+      return;
+    }
+    try {
+      el.focus({ preventScroll: true });
+    } catch (_err) {
+      try {
+        el.focus();
+      } catch (_err2) {
+        // Ignore focus errors.
+      }
+    }
+  }
+
   // Companion reply-route flights from #18 that map onto base schedule rows.
   var COMPANION_ROUTES = Object.freeze({
     'cope-001-acceptance': Object.freeze({
@@ -261,9 +276,7 @@
     if (restoreFocus && noticeReturnFocus && noticeReturnFocus.isConnected) {
       var target = noticeReturnFocus;
       noticeReturnFocus = null;
-      if (typeof target.focus === 'function') {
-        target.focus();
-      }
+      focusWithoutScroll(target);
     }
   }
 
@@ -287,9 +300,7 @@
         flightText +
         '. Switch to Departures to issue a boarding pass.';
     }
-    if (arrivalsSwitchBtn && typeof arrivalsSwitchBtn.focus === 'function') {
-      arrivalsSwitchBtn.focus();
-    }
+    focusWithoutScroll(arrivalsSwitchBtn);
   }
 
   function syncBoardChrome() {
@@ -369,9 +380,7 @@
     }
     if (cfg.focusTab) {
       var targetBtn = nextMode === 'arrivals' ? tabArrivalsBtn : tabDeparturesBtn;
-      if (targetBtn && typeof targetBtn.focus === 'function') {
-        targetBtn.focus();
-      }
+      focusWithoutScroll(targetBtn);
     }
     syncNavBoardButtons();
   }
@@ -512,6 +521,7 @@
       catalog: announcementsApi || undefined,
       autoStart: true,
       gatePrompt: true,
+      gateReturnFocusEl: soundBtn,
       openingAnnouncementId: 'pa-01-welcome',
       getSelectedFlightId: function () {
         var f = getActiveDepartureFlight();
@@ -966,9 +976,7 @@
     studioOverlay.hidden = false;
     setBackgroundInert(true);
     setStudioTab(initialTab === 'checkin' ? 'checkin' : 'pass');
-    if (studioCloseBtn && typeof studioCloseBtn.focus === 'function') {
-      studioCloseBtn.focus();
-    }
+    focusWithoutScroll(studioCloseBtn);
   }
 
   function closePassStudio() {
@@ -977,8 +985,8 @@
     }
     studioOverlay.hidden = true;
     setBackgroundInert(false);
-    if (studioReturnFocus && studioReturnFocus.isConnected && typeof studioReturnFocus.focus === 'function') {
-      studioReturnFocus.focus();
+    if (studioReturnFocus && studioReturnFocus.isConnected) {
+      focusWithoutScroll(studioReturnFocus);
     }
     studioReturnFocus = null;
   }
@@ -1076,8 +1084,8 @@
               checkinCtrl.destroy();
               checkinCtrl = null;
             }
-            if (triggerEl && triggerEl.isConnected && typeof triggerEl.focus === 'function') {
-              triggerEl.focus();
+            if (triggerEl && triggerEl.isConnected) {
+              focusWithoutScroll(triggerEl);
             }
           },
           onReset: function () {

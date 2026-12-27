@@ -96,7 +96,7 @@
 .app-pass-tool-btn {
   flex: 1 1 140px;
   height: auto;
-  min-height: 40px;
+  min-height: 44px;
   padding: 8px 12px;
   border: 1px solid #555;
   border-radius: 5px;
@@ -487,12 +487,35 @@
     margin-top: 5px;
     padding: 5px 12px;
   }
+}
 
+@media (min-width: 1024px) and (min-height: 501px) and (pointer: fine) {
   .eggs-dock .eggs-btn,
   .eggs-dock .eggs-link {
     min-height: 34px;
     padding: 5px 10px;
     font-size: 13px;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1023px) {
+  #board-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 16px 4px;
+  }
+
+  .app-footer-actions {
+    justify-content: flex-start;
+  }
+
+  .app-footer-actions > * {
+    flex: 1 1 220px;
+  }
+
+  #board-footer #leave {
+    justify-content: center;
   }
 }
 
@@ -525,6 +548,32 @@
     padding: 14px;
   }
 
+  .app-pass-qr {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px), (max-height: 500px) {
+  .app-pass-qr {
+    margin-top: 8px;
+    padding: 8px;
+    flex-direction: row;
+    text-align: left;
+  }
+
+  .app-pass-qr svg {
+    width: 68px;
+    height: 68px;
+  }
+
+  .app-pass-extra-actions {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+}
+
+@media (max-width: 419px) {
   .app-pass-qr {
     flex-direction: column;
     text-align: center;
