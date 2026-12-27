@@ -100,6 +100,9 @@ jobs:
       WRANGLER_SEND_METRICS: "false"
       CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'thisisnotanairport' }}
     steps:
+      # GitHub Actions runner infrastructure (including the OIDC token endpoint
+      # in ACTIONS_ID_TOKEN_REQUEST_URL) is permitted automatically by
+      # harden-runner and wildcards are not supported, matching GYST v1.45.0.
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           egress-policy: block

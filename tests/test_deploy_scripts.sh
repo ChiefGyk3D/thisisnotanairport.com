@@ -72,6 +72,16 @@ stop_server() {
 expect_ok "check-site-artifact accepts valid public/" \
     bash "$repo_root/scripts/check-site-artifact.sh" "$repo_root/public" "$repo_root/public/_headers"
 
+if grep -q 'href="/style.css"' "$repo_root/public/404.html" &&
+    grep -q 'href="/tux.png"' "$repo_root/public/404.html" &&
+    grep -q 'src="/tux.png"' "$repo_root/public/404.html" &&
+    grep -q 'href="/"' "$repo_root/public/404.html" &&
+    ! grep -iEq '<script|<style|[[:space:]]on[a-z]+[[:space:]]*=|[[:space:]]style[[:space:]]*=|javascript:' "$repo_root/public/404.html"; then
+    pass "public/404.html uses root-absolute asset paths and stays strict-CSP clean"
+else
+    fail "public/404.html missing root-absolute asset paths or violated strict CSP"
+fi
+
 site="$tmp/site-audio-allowlist"
 make_site_copy "$site"
 printf 'fake-m4a' >"$site/pa.m4a"
