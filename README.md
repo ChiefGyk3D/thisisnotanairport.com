@@ -1,0 +1,74 @@
+<img align="right" width="132" src="public/tux.png" alt="Renegade Tux directing traffic with one finger">
+
+# This Is Not an Airport
+
+> “I’ve been following you for years, but after that last post, I’m unfollowing.”
+
+I could’ve replied “okay” and gone about my day.
+
+Instead, I built a whole ass airport.
+
+Now you’ve got a gate, a departure time, and a printable boarding pass to Fuck Off. Please arrive two hours early so you have time to tell everybody in line why you’re leaving.
+
+## Welcome to ChiefGyk3D International
+
+| Flight | Destination | Gate | Status |
+| --- | --- | --- | --- |
+| STFU 69 | Fuck Off | F69 | Final call |
+| RTO 005 | Zoom at Work | E09 | Mandatory |
+| ADHD 001 | The Kitchen | K01 | Why am I |
+| ADHD 002 | Back Upstairs | K02 | Oh right |
+| ADHD 003 | The Kitchen | K01 | Forgot again |
+
+If you’re connecting through The Kitchen, could you grab my fucking coffee? I’ve been down there three times.
+
+The split-flap board cycles through 48 flights, six at a time. Turn on the speaker for mechanical clatter, pause the board to read it, or hit **Proceed to Fuck Off** to print a one-way ticket in Economy Minus. Reduced motion starts the board paused.
+
+**Privacy policy for the site code**  
+I didn’t care enough to ask why you were leaving. What makes you think I’m going to track where you went? No analytics, cookies, accounts, or third-party requests on page load.
+
+## Open your own terminal
+
+The other kind of terminal.
+
+```sh
+git clone https://github.com/ChiefGyk3D/thisisnotanairport.com.git
+cd thisisnotanairport.com
+python3 -m http.server 8080 --directory public
+```
+
+Open [localhost:8080](http://localhost:8080). You can also open `public/index.html` directly. Everything ships in `public/`, including the font, the penguin, and the audacity.
+
+For Cloudflare Pages, use no framework, build command `exit 0`, and output directory `public`. Set `EXIT_URL` in [flights.js](public/flights.js) for the **Exit terminal** link. It currently goes to my GitHub profile.
+
+## Add a flight
+
+Edit [public/flights.js](public/flights.js). Add six rows per page. The board has physical limits, which is more than I can say for the guy on paragraph eight of his goodbye.
+
+| Flight | Destination | Gate | Status |
+| --- | --- | --- | --- |
+| 8 characters | 15 characters | 3 characters | 12 characters |
+
+```js
+['VPN  403', 'The Office', 'IT1', 'Denied']
+```
+
+Keep the joke about the situation. Leave actual usernames out of it. Send a pull request with a screenshot if you change the board.
+
+## Preflight
+
+Run from the repo root in a Python virtual environment.
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python test.py
+```
+
+See the [Antigravity handoff](ANTIGRAVITY.md) and [open issues](https://github.com/ChiefGyk3D/thisisnotanairport.com/issues) for the remaining work.
+
+## License
+
+Project code is licensed under [Apache 2.0](LICENSE). Barlow Condensed is distributed under the [SIL Open Font License](public/OFL.txt). Renegade Tux and the ChiefGyk3D emblem are separate brand artwork, excluded from the code license. Bring your own mascot for a rebrand.
+
+If you’re unhappy with these terms and intend to leave the project, we have a website for that.

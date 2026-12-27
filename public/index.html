@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>This Is Not an Airport | ChiefGyk3D</title>
+<meta name="description" content="There’s no need to announce your departure. But since you did, here's your boarding pass.">
+<link rel="icon" href="tux.png">
+<link rel="stylesheet" href="style.css">
+<main>
+<header>
+<div><small><b>///</b> CHIEFGYK3D INTERNATIONAL</small>
+<h1>THIS IS NOT AN <em>AIRPORT.</em></h1>
+<p>There’s no need to announce your departure.</p></div>
+<img src="tux.png" alt="Renegade Tux giving you the finger">
+</header>
+<section aria-label="Departures board">
+<div class="bar">
+<svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="4" fill="#fbb03b"/><path d="M4 27H32V30H4ZM4 15L7 14L12 17L17 15L10 7L14 6L24 12L30 10Q35 10 31 14L10 23Z"/></svg>
+<h2>DEPARTURES</h2>
+<span class="clock">LOCAL TIME <time></time></span>
+<button id="sound" aria-label="Flap sound" aria-pressed="false" title="Toggle flap sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M16 10L21 15M16 15L21 10"/></svg></button>
+</div>
+<div class="grid labels"><span>Time</span><span>Flight</span><span>Destination</span><span>Gate</span><span>Status</span></div>
+<div id="rows"></div>
+<div class="controls"><span id="page"></span><div id="dots"></div>
+<button id="prev" aria-label="Previous flights">‹</button>
+<button id="pause" aria-label="Pause rotation">Ⅱ</button>
+<button id="next" aria-label="Next flights">›</button></div>
+</section>
+<footer><div><strong>Still leaving?</strong> Your boarding pass is ready.</div>
+<button id="leave">Proceed to Fuck Off <span>➜</span></button></footer>
+</main>
+<dialog aria-labelledby="passTitle">
+<button id="close" aria-label="Close">×</button>
+<small>CHIEFGYK3D INTERNATIONAL</small><h2 id="passTitle">BOARDING PASS</h2>
+<p>ONE WAY &nbsp; / &nbsp; ECONOMY MINUS</p>
+<h2 id="dest"></h2><div id="details"></div>
+<p>Emotional baggage exceeds the carry-on limit. Please check your ego at the gate.</p>
+<button id="print">Print pass</button> <a id="exit">Exit terminal ↗</a>
+</dialog>
+<script src="flights.js"></script><script src="board.js"></script>
+</html>
