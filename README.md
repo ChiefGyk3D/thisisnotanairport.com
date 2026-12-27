@@ -4,13 +4,19 @@
 
 > “I’ve been following you for years, but after that last post, I’m unfollowing.”
 
-I could’ve replied “okay” and gone about my day.
+This project began because somebody announced they were unfollowing me.
 
-Instead, I built a whole ass airport.
+I could have ignored them.
+
+Instead, I built an entire international airport, established an airline, implemented a baggage handling system, developed a frequent flyer program, and created a transportation security administration.
+
+I think we can all agree I handled this maturely.
 
 Now you’ve got a gate, a departure time, and a printable boarding pass to Fuck Off. Please arrive two hours early so you have time to tell everybody in line why you’re leaving.
 
 ## Welcome to ChiefGyk3D International
+
+*IDGAF Airlines. Proudly serving destinations nobody asked about since 2026.*
 
 | Flight | Destination | Gate | Status |
 | --- | --- | --- | --- |
@@ -26,6 +32,18 @@ The split-flap board cycles through 48 flights, six at a time. Turn on the speak
 
 **Privacy policy for the site code**  
 I didn’t care enough to ask why you were leaving. What makes you think I’m going to track where you went? No analytics, cookies, accounts, or third-party requests on page load.
+
+## Terminal construction delays
+
+The departures board and printable passes work today. The rest of the airport is still under construction. Management would like to apologize for announcing the entire project before it was finished. Apparently we have a problem with unnecessary announcements too.
+
+1. **Terminal** · Arrivals for people who swore they were leaving, plus a painfully polite PA system.
+2. **Check-in** · Explain yourself, weigh your emotional baggage, and lose the window seat.
+3. **Viral sharing** · Take your personalized boarding pass to the very platform you just left.
+4. **Airport experience** · Clear the Transportation Shitposting Administration and submit a complaint directly to the shredder.
+5. **Absolute bullshit** · Earn Frequent Fucker status. We knew you’d be back.
+
+[Browse the phased flight plan](ANTIGRAVITY.md#flight-plan) or [pick an issue](https://github.com/ChiefGyk3D/thisisnotanairport.com/issues).
 
 ## Open your own terminal
 
