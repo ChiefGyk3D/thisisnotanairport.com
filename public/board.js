@@ -375,12 +375,21 @@ if (typeof compact.addEventListener === 'function') {
 window.addEventListener('resize', settleHiddenTiles);
 document.addEventListener('visibilitychange', onVisibilityChange);
 
+function focusWithoutScroll(el) {
+  if (!el || typeof el.focus !== 'function' || el.isConnected === false) return;
+  try {
+    el.focus({ preventScroll: true });
+  } catch {
+    try {
+      el.focus();
+    } catch {}
+  }
+}
+
 function restorePassFocus() {
   const target = lastFocus && lastFocus.isConnected ? lastFocus : $('leave');
   lastFocus = null;
-  if (target && typeof target.focus === 'function') {
-    target.focus();
-  }
+  focusWithoutScroll(target);
 }
 
 function closePass() {

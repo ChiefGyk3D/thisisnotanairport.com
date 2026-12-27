@@ -294,6 +294,21 @@
     return el;
   }
 
+  function focusWithoutScroll(el) {
+    if (!el || typeof el.focus !== 'function' || el.isConnected === false) {
+      return;
+    }
+    try {
+      el.focus({ preventScroll: true });
+    } catch (_err) {
+      try {
+        el.focus();
+      } catch (_err2) {
+        // Ignore focus handoff errors.
+      }
+    }
+  }
+
   function getOrderedPlayableSources(sources) {
     if (!Array.isArray(sources) || sources.length === 0) {
       return [];
@@ -341,6 +356,12 @@
     var catalog = opts.catalog || root.IDGAFAnnouncements || { items: [] };
     var autoStart = Boolean(opts.autoStart);
     var gatePrompt = Boolean(opts.gatePrompt);
+    var gateReturnFocusEl =
+      opts.gateReturnFocusEl &&
+      opts.gateReturnFocusEl.nodeType === 1 &&
+      typeof opts.gateReturnFocusEl.focus === 'function'
+        ? opts.gateReturnFocusEl
+        : null;
     var openingAnnouncementId =
       typeof opts.openingAnnouncementId === 'string' &&
       opts.openingAnnouncementId.trim()
@@ -897,11 +918,15 @@
           if (state.enabled && state.speaking) {
             restoreGateFocusOnRearm = true;
           }
-          try {
-            toggleBtn.focus();
-          } catch (_err) {
-            // Ignore focus handoff errors.
-          }
+          var returnTarget =
+            gateReturnFocusEl &&
+            gateReturnFocusEl.isConnected &&
+            !isInsideNode(gateOverlayEl, gateReturnFocusEl) &&
+            !gateReturnFocusEl.hidden &&
+            !gateReturnFocusEl.disabled
+              ? gateReturnFocusEl
+              : toggleBtn;
+          focusWithoutScroll(returnTarget);
         }
         gateOverlayEl.hidden = !showGateOverlay;
         gateOverlayEl.classList.toggle('is-visible', showGateOverlay);
@@ -912,11 +937,7 @@
           gateEnterBtn
         ) {
           restoreGateFocusOnRearm = false;
-          try {
-            gateEnterBtn.focus();
-          } catch (_err) {
-            // Ignore focus restore errors.
-          }
+          focusWithoutScroll(gateEnterBtn);
         }
       }
     }

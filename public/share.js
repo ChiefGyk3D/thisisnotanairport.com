@@ -362,7 +362,11 @@
     }
     inputEl.value = text;
     try {
-      inputEl.focus();
+      try {
+        inputEl.focus({ preventScroll: true });
+      } catch (_focusErr) {
+        inputEl.focus();
+      }
       inputEl.select();
       if (typeof inputEl.setSelectionRange === 'function') {
         inputEl.setSelectionRange(0, text.length);

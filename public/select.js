@@ -188,6 +188,21 @@
     return Boolean(node && typeof node === 'object' && node.nodeType === 1);
   }
 
+  function focusWithoutScroll(el) {
+    if (!el || typeof el.focus !== 'function' || el.isConnected === false) {
+      return;
+    }
+    try {
+      el.focus({ preventScroll: true });
+    } catch (_err) {
+      try {
+        el.focus();
+      } catch (_err2) {
+        // Ignore focus errors.
+      }
+    }
+  }
+
   function saveAttr(el, name) {
     return el.hasAttribute(name) ? el.getAttribute(name) : null;
   }
@@ -566,17 +581,17 @@
           return;
         }
         if (isElement(triggerEl) && triggerEl.isConnected && !triggerEl.hidden && !triggerEl.disabled) {
-          triggerEl.focus();
+          focusWithoutScroll(triggerEl);
           return;
         }
         if (preferredIndex >= 0 && preferredIndex < rowElements.length && rowElements[preferredIndex].isConnected) {
           syncRovingTabindex(preferredIndex);
-          rowElements[preferredIndex].focus();
+          focusWithoutScroll(rowElements[preferredIndex]);
           return;
         }
         if (rowElements.length > 0 && rowElements[0].isConnected) {
           syncRovingTabindex(0);
-          rowElements[0].focus();
+          focusWithoutScroll(rowElements[0]);
         }
       };
     }
@@ -614,7 +629,11 @@
       focusedIndex = index;
       var snapshot = render();
       if (options.focus && rowElements[index]) {
-        rowElements[index].focus();
+        if (options.preventScroll) {
+          focusWithoutScroll(rowElements[index]);
+        } else {
+          rowElements[index].focus();
+        }
       }
       if (!options.silent) {
         notifySelect(snapshot, options.source || 'api');
@@ -658,7 +677,11 @@
         : 'Selection reset.';
       var snapshot = render(options.silent ? EMPTY_STR : resetAnnouncement);
       if (options.focus && defaultIdx >= 0 && rowElements[defaultIdx]) {
-        rowElements[defaultIdx].focus();
+        if (options.preventScroll) {
+          focusWithoutScroll(rowElements[defaultIdx]);
+        } else {
+          rowElements[defaultIdx].focus();
+        }
       }
       if (!options.silent) {
         notifySelect(snapshot, options.source || 'clear');
@@ -693,7 +716,7 @@
       if (idx < 0) {
         return;
       }
-      selectByIndex(idx, { source: 'click', focus: true });
+      selectByIndex(idx, { source: 'click', focus: true, preventScroll: true });
     }
 
     function handleContainerDblClick(event) {
@@ -708,7 +731,7 @@
       if (idx < 0) {
         return;
       }
-      selectByIndex(idx, { source: 'dblclick', focus: true });
+      selectByIndex(idx, { source: 'dblclick', focus: true, preventScroll: true });
       triggerOpenPass(row, 'dblclick');
     }
 
@@ -779,7 +802,7 @@
     }
 
     function handleClearBtnClick() {
-      clearSelection({ source: 'clear-button', focus: true });
+      clearSelection({ source: 'clear-button', focus: true, preventScroll: true });
     }
 
     rowsContainer.addEventListener('click', handleContainerClick);

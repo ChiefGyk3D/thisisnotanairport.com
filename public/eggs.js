@@ -83,6 +83,19 @@
     return Boolean(document.querySelector('dialog[open]'));
   }
 
+  function focusWithoutScroll(el) {
+    if (!el || typeof el.focus !== 'function' || el.isConnected === false) return;
+    try {
+      el.focus({ preventScroll: true });
+    } catch (_err) {
+      try {
+        el.focus();
+      } catch (_err2) {
+        // Ignore focus errors.
+      }
+    }
+  }
+
   function readVisibleBoardSummary() {
     const rows = document.querySelectorAll('#rows .row[aria-label]');
     if (!rows.length) {
@@ -428,7 +441,7 @@
       state.nodes.penguinBanner.hidden = true;
     }
     if (wasInside && state.nodes.launcherBtn) {
-      state.nodes.launcherBtn.focus();
+      focusWithoutScroll(state.nodes.launcherBtn);
     }
   }
 
@@ -450,7 +463,7 @@
       state.nodes.archBanner.hidden = true;
     }
     if (wasInside && state.nodes.launcherBtn) {
-      state.nodes.launcherBtn.focus();
+      focusWithoutScroll(state.nodes.launcherBtn);
     }
   }
 
@@ -467,7 +480,7 @@
       state.nodes.shellOverlay.hidden = false;
     }
     if (state.nodes.shellInput) {
-      state.nodes.shellInput.focus();
+      focusWithoutScroll(state.nodes.shellInput);
     }
     announce('Maintenance terminal opened.');
   }
@@ -481,9 +494,9 @@
     const target = state.lastFocus;
     state.lastFocus = null;
     if (target && document.contains(target) && typeof target.focus === 'function') {
-      target.focus();
+      focusWithoutScroll(target);
     } else if (state.nodes.launcherBtn && document.contains(state.nodes.launcherBtn)) {
-      state.nodes.launcherBtn.focus();
+      focusWithoutScroll(state.nodes.launcherBtn);
     }
     announce('Maintenance terminal closed.');
   }
@@ -543,7 +556,7 @@
       if (state.drawerOpen) {
         event.preventDefault();
         setDrawerOpen(false);
-        if (state.nodes.launcherBtn) state.nodes.launcherBtn.focus();
+        if (state.nodes.launcherBtn) focusWithoutScroll(state.nodes.launcherBtn);
       }
       return;
     }
@@ -1048,7 +1061,7 @@
     };
 
     if (restore && document.contains(restore) && typeof restore.focus === 'function') {
-      restore.focus();
+      focusWithoutScroll(restore);
     }
   }
 

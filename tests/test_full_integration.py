@@ -823,6 +823,7 @@ def test_gate_entry_overlay_full_terminal_integration() -> None:
             p_enter.evaluate("() => { window.__allowPlay = true; }")
             p_enter.click('[data-pa-gate-action="enter"]')
             assert p_enter.locator("[data-pa-gate-overlay]").is_hidden() is True
+            assert p_enter.evaluate("() => window.scrollY") == 0
             p_enter.wait_for_function(
                 "() => window.IDGAFTerminal.pa.getState().playCount === 1",
                 timeout=4000,
@@ -850,6 +851,7 @@ def test_gate_entry_overlay_full_terminal_integration() -> None:
             p_mute.click('[data-pa-gate-action="mute"]')
             p_mute.wait_for_timeout(120)
             assert p_mute.locator("[data-pa-gate-overlay]").is_hidden() is True
+            assert p_mute.evaluate("() => window.scrollY") == 0
             st_mute = p_mute.evaluate("() => window.IDGAFTerminal.pa.getState()")
             assert st_mute["enabled"] is False
             assert st_mute["armedForGesture"] is False
@@ -915,6 +917,7 @@ def test_gate_entry_overlay_full_terminal_integration() -> None:
                 timeout=4000,
             )
             assert p_mob.locator("[data-pa-gate-overlay]").is_hidden() is True
+            assert p_mob.evaluate("() => window.scrollY") == 0
             assert p_mob.evaluate("() => window.__rowClicks") == 0
             assert (
                 p_mob.evaluate("() => window.IDGAFTerminal.pa.getState().currentId")
@@ -923,7 +926,7 @@ def test_gate_entry_overlay_full_terminal_integration() -> None:
             assert not errors_mob, errors_mob
             ctx_mob.close()
 
-            # Case 6: Keyboard Enter on Enter Terminal relocates focus to PA toggle button.
+            # Case 6: Keyboard Enter on Enter Terminal relocates focus to #sound at top of page with zero scroll jump.
             ctx_kbd = browser.new_context(viewport={"width": 1280, "height": 800})
             ctx_kbd.add_init_script(autoplay_block_script)
             p_kbd = ctx_kbd.new_page()
@@ -941,11 +944,12 @@ def test_gate_entry_overlay_full_terminal_integration() -> None:
                 timeout=4000,
             )
             assert p_kbd.locator("[data-pa-gate-overlay]").is_hidden() is True
+            assert p_kbd.evaluate("() => window.scrollY") == 0
             assert (
                 p_kbd.evaluate(
-                    "() => document.activeElement && document.activeElement.getAttribute('data-pa-action')"
+                    "() => document.activeElement && document.activeElement.id"
                 )
-                == "toggle"
+                == "sound"
             )
             assert not errors_kbd, errors_kbd
             ctx_kbd.close()
@@ -1035,7 +1039,7 @@ def test_gate_entry_overlay_full_terminal_integration() -> None:
             ctx_r21_sound.close()
 
             # Case 8 (R2-2): Blocked keyboard Enter on gateEnterBtn restores focus to gateEnterBtn
-            # on re-arm; pressing Enter again after unlock plays pa-01-welcome and focuses toggleBtn.
+            # on re-arm; pressing Enter again after unlock plays pa-01-welcome and focuses #sound.
             blocked_no_ctx_script = """
                 (() => {
                     window.__allowPlay = false;
@@ -1090,11 +1094,12 @@ def test_gate_entry_overlay_full_terminal_integration() -> None:
             assert st_r22["playCount"] == 1
             assert st_r22["currentId"] == "pa-01-welcome"
             assert p_r22.locator("[data-pa-gate-overlay]").is_hidden() is True
+            assert p_r22.evaluate("() => window.scrollY") == 0
             assert (
                 p_r22.evaluate(
-                    "() => document.activeElement && document.activeElement.getAttribute('data-pa-action')"
+                    "() => document.activeElement && document.activeElement.id"
                 )
-                == "toggle"
+                == "sound"
             )
             assert not errors_r22, errors_r22
             ctx_r22.close()

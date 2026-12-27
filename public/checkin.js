@@ -644,6 +644,21 @@
     return node;
   }
 
+  function focusWithoutScroll(node) {
+    if (!node || typeof node.focus !== 'function' || node.isConnected === false) {
+      return;
+    }
+    try {
+      node.focus({ preventScroll: true });
+    } catch (_err) {
+      try {
+        node.focus();
+      } catch (_err2) {
+        // Ignore focus errors.
+      }
+    }
+  }
+
   function emitRewardsTelemetry(win, instanceId, completionSeq, mode, snapshot) {
     if (!win || !win.IDGAFRewards || typeof win.IDGAFRewards.recordEvent !== 'function') {
       return;
@@ -1643,9 +1658,7 @@
           dialog.setAttribute('open', '');
         }
       }
-      if (typeof titleEl.focus === 'function') {
-        titleEl.focus();
-      }
+      focusWithoutScroll(titleEl);
       announce('Optional departure check-in opened for ' + store.getSnapshot(passExtras).flight.flight + '.');
       return store.getSnapshot(passExtras);
     }
@@ -1665,8 +1678,8 @@
           dialog.removeAttribute('open');
         }
       }
-      if (returnFocusEl && typeof returnFocusEl.focus === 'function' && doc.contains(returnFocusEl)) {
-        returnFocusEl.focus();
+      if (returnFocusEl && doc.contains(returnFocusEl)) {
+        focusWithoutScroll(returnFocusEl);
       }
       returnFocusEl = null;
       if (wasOpen && closingReason !== 'done' && closingReason !== 'destroy' && onCancel) {
@@ -1780,8 +1793,8 @@
       closeHandled = false;
       closingReason = '';
       store.setOpen(false);
-      if (returnFocusEl && typeof returnFocusEl.focus === 'function' && doc.contains(returnFocusEl)) {
-        returnFocusEl.focus();
+      if (returnFocusEl && doc.contains(returnFocusEl)) {
+        focusWithoutScroll(returnFocusEl);
       }
       returnFocusEl = null;
       if (!handled && reason !== 'done' && reason !== 'destroy' && onCancel) {

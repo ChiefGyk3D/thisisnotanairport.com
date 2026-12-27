@@ -3467,7 +3467,7 @@ def test_gate_prompt_consumes_outside_activation_and_preserves_sound_mute(
           };
         })();
     """
-    install_target_js = """() => {
+    install_target_js = """(mountSelector) => {
       window.__outsideActionClicks = 0;
       var btn = document.createElement('button');
       btn.id = 'outside-action-btn';
@@ -3476,7 +3476,14 @@ def test_gate_prompt_consumes_outside_activation_and_preserves_sound_mute(
       btn.addEventListener('click', function () {
         window.__outsideActionClicks += 1;
       });
-      document.querySelector('.bar').appendChild(btn);
+      var host = document.querySelector(mountSelector || '.bar');
+      if (mountSelector === 'main') {
+        var footer = document.createElement('footer');
+        footer.appendChild(btn);
+        host.appendChild(footer);
+      } else {
+        host.appendChild(btn);
+      }
     }"""
 
     with StrictCspServer(site) as server:
@@ -3490,7 +3497,7 @@ def test_gate_prompt_consumes_outside_activation_and_preserves_sound_mute(
             "() => window.__pa.getState().armedForGesture === true"
         )
         assert p_click.locator("[data-pa-gate-overlay]").is_visible() is True
-        p_click.evaluate(install_target_js)
+        p_click.evaluate(install_target_js, ".bar")
         p_click.evaluate("() => { window.__allowPlay = true; }")
 
         p_click.click("#outside-action-btn")
@@ -3518,7 +3525,7 @@ def test_gate_prompt_consumes_outside_activation_and_preserves_sound_mute(
             "() => window.__pa.getState().armedForGesture === true"
         )
         assert p_touch.locator("[data-pa-gate-overlay]").is_visible() is True
-        p_touch.evaluate(install_target_js)
+        p_touch.evaluate(install_target_js, "main")
         p_touch.evaluate("() => { window.__allowPlay = true; }")
 
         p_touch.locator("#outside-action-btn").tap()
@@ -3544,7 +3551,7 @@ def test_gate_prompt_consumes_outside_activation_and_preserves_sound_mute(
         p_ev.on("pageerror", lambda err: errors_ev.append(str(err)))
         p_ev.goto(f"{server.url}/index.html", wait_until="networkidle")
         p_ev.wait_for_function("() => window.__pa.getState().armedForGesture === true")
-        p_ev.evaluate(install_target_js)
+        p_ev.evaluate(install_target_js, "main")
         p_ev.evaluate("() => { window.__allowPlay = true; }")
         touchend_prevented = p_ev.evaluate(
             """() => {
