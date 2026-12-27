@@ -289,7 +289,219 @@
   cursor: pointer;
 }
 
+@media (min-width: 1024px) {
+  main {
+    width: min(96%, 1320px);
+    padding-bottom: 8px;
+  }
+
+  header {
+    height: clamp(94px, 10.5vh, 148px);
+    padding-left: 12px;
+    background-size: 38% auto;
+  }
+
+  header small {
+    font-size: 12px;
+  }
+
+  header h1 {
+    font-size: clamp(38px, 4.4vh, 64px);
+    margin: 4px 0 6px;
+  }
+
+  header p {
+    font-size: clamp(15px, 1.8vh, 21px);
+  }
+
+  header img {
+    height: 108%;
+    right: 5%;
+    top: 2%;
+  }
+
+  #nav-root {
+    margin-top: 6px;
+  }
+
+  #nav-root .nav-list {
+    justify-content: space-between;
+  }
+
+  #board-section {
+    padding: 0 20px;
+  }
+
+  #board-section .bar {
+    padding: 6px 0;
+    gap: 12px;
+  }
+
+  #board-section .bar > svg {
+    width: 28px;
+  }
+
+  #board-section h2 {
+    font-size: 30px;
+  }
+
+  #board-section time {
+    font-size: 22px;
+  }
+
+  #board-tabs {
+    padding: 4px 0;
+  }
+
+  #board-section .labels {
+    padding: 6px 0 4px;
+    font-size: 13px;
+  }
+
+  #board-section .tile {
+    height: clamp(30px, 3.3vh, 40px);
+  }
+
+  #board-section .tile i {
+    font-size: clamp(22px, 2.5vh, 30px);
+    line-height: clamp(30px, 3.3vh, 40px);
+  }
+
+  #board-section .row {
+    padding: 3px 6px;
+  }
+
+  #board-section .row.select-row {
+    min-height: clamp(36px, 4vh, 46px);
+  }
+
+  #board-section .select-bar {
+    margin-top: 4px;
+    padding: 4px 10px;
+    gap: 8px 12px;
+  }
+
+  #board-section .controls {
+    padding: 5px 0;
+  }
+
+  #board-footer {
+    padding: 6px 4px;
+    font-size: 16px;
+  }
+
+  #board-footer strong {
+    font-size: 24px;
+  }
+
+  #board-footer #leave {
+    height: 44px;
+    font-size: 20px;
+    padding: 0 18px;
+    gap: 14px;
+  }
+
+  #board-footer .app-secondary-btn {
+    min-height: 44px;
+    padding: 8px 14px;
+  }
+
+  .app-board-deck {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 10px;
+    align-items: stretch;
+    margin-top: 4px;
+  }
+
+  .app-board-deck #pa-root,
+  .app-board-deck #share-root {
+    display: flex;
+    min-width: 0;
+  }
+
+  .app-board-deck .pa-console {
+    margin-top: 0;
+    padding: 7px 12px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .app-board-deck .pa-header {
+    padding-bottom: 6px;
+    gap: 8px;
+  }
+
+  .app-board-deck .pa-heading {
+    font-size: 19px;
+  }
+
+  .app-board-deck .pa-transcript-wrap {
+    margin-top: 6px;
+    padding: 6px 10px;
+  }
+
+  .app-board-deck .pa-meta {
+    margin-bottom: 4px;
+    font-size: 11px;
+  }
+
+  .app-board-deck .pa-transcript {
+    font-size: 13.5px;
+    line-height: 1.35;
+    max-height: 2.85em;
+    overflow-y: auto;
+  }
+
+  .app-board-deck .share-widget {
+    margin: 0;
+    padding: 8px 12px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .app-board-deck .share-actions {
+    gap: 8px 10px;
+  }
+
+  .app-board-deck .share-copy-btn {
+    padding: 8px 14px;
+    font-size: 16px;
+  }
+
+  .eggs-dock {
+    margin-top: 5px;
+    padding: 5px 12px;
+  }
+
+  .eggs-dock .eggs-btn,
+  .eggs-dock .eggs-link {
+    min-height: 34px;
+    padding: 5px 10px;
+    font-size: 13px;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 1060px) {
+  .app-board-deck .pa-transcript {
+    max-height: 4.2em;
+  }
+}
+
 @media (max-width: 760px) {
+  #nav-root {
+    margin-top: 8px;
+  }
+
+  #board-footer {
+    padding: 14px 0;
+    gap: 10px;
+  }
+
   .app-footer-actions {
     width: 100%;
     flex-direction: column;
