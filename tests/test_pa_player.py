@@ -3135,6 +3135,133 @@ def test_gate_prompt_enter_when_audio_unavailable_and_double_mount(
         page.close()
 
 
+def test_gate_prompt_click_preserves_blocked_retry_path(browser, tmp_path: Path):
+    """Clicking gateEnterBtn or .pa-gate-card while still blocked rolls back, preserves opening item, and retries cleanly."""
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        gate_prompt=True,
+        transcript_duration_ms=250,
+    )
+    cases = [
+        (
+            "enter-btn-no-audiocontext",
+            '[data-pa-gate-action="enter"]',
+            """
+            (function () {
+              window.__allowPlay = false;
+              window.AudioContext = undefined;
+              window.webkitAudioContext = undefined;
+              var origPlay = HTMLMediaElement.prototype.play;
+              HTMLMediaElement.prototype.play = function () {
+                if (!window.__allowPlay) {
+                  return Promise.reject(
+                    new DOMException('Autoplay still blocked', 'NotAllowedError')
+                  );
+                }
+                return origPlay.apply(this, arguments);
+              };
+            })();
+            """,
+        ),
+        (
+            "gate-card-suspended-audiocontext",
+            ".pa-gate-heading",
+            """
+            (function () {
+              window.__allowPlay = false;
+              function SuspendedAudioContext() {
+                this.state = 'suspended';
+                this.currentTime = 0;
+                this.destination = {};
+              }
+              SuspendedAudioContext.prototype.resume = function () {
+                return Promise.reject(
+                  new DOMException('AudioContext blocked', 'NotAllowedError')
+                );
+              };
+              SuspendedAudioContext.prototype.close = function () {
+                this.state = 'closed';
+                return Promise.resolve();
+              };
+              window.AudioContext = SuspendedAudioContext;
+              window.webkitAudioContext = SuspendedAudioContext;
+              var origPlay = HTMLMediaElement.prototype.play;
+              HTMLMediaElement.prototype.play = function () {
+                if (!window.__allowPlay) {
+                  return Promise.reject(
+                    new DOMException('Autoplay still blocked', 'NotAllowedError')
+                  );
+                }
+                return origPlay.apply(this, arguments);
+              };
+            })();
+            """,
+        ),
+    ]
+    with StrictCspServer(site) as server:
+        for label, click_selector, init_script in cases:
+            page = browser.new_page()
+            errors: list[str] = []
+            page.on("pageerror", lambda err, bucket=errors: bucket.append(str(err)))
+            page.add_init_script(init_script)
+            page.goto(f"{server.url}/index.html", wait_until="networkidle")
+            page.wait_for_function(
+                "() => window.__pa.getState().armedForGesture === true",
+                timeout=4000,
+            )
+            assert page.locator("[data-pa-gate-overlay]").is_visible() is True
+
+            # Click while browser still rejects playback with NotAllowedError.
+            page.click(click_selector)
+            page.wait_for_function(
+                "() => window.__pa.getState().armedForGesture === true && "
+                "window.__pa.getState().speaking === false",
+                timeout=4000,
+            )
+            page.wait_for_timeout(120)
+
+            blocked_state = page.evaluate("window.__pa.getState()")
+            assert blocked_state["playCount"] == 0, f"{label}: {blocked_state}"
+            assert blocked_state["currentId"] is None, f"{label}: {blocked_state}"
+            assert blocked_state["armedForGesture"] is True, f"{label}: {blocked_state}"
+            assert blocked_state["enabled"] is True, f"{label}: {blocked_state}"
+            assert blocked_state["speaking"] is False, f"{label}: {blocked_state}"
+            assert page.evaluate("window.__paPlayedIds") == [], f"{label}"
+            assert page.locator("[data-pa-gate-overlay]").is_visible() is True, (
+                f"{label}: overlay must stay visible for retry"
+            )
+
+            # Once playback is allowed, clicking again plays pa-01-welcome once and hides overlay.
+            page.evaluate("() => { window.__allowPlay = true; }")
+            page.click(click_selector)
+            page.wait_for_function(
+                "() => window.__pa.getState().playCount === 1 && "
+                "window.__paPlayedIds.length === 1",
+                timeout=4000,
+            )
+            unblocked_state = page.evaluate("window.__pa.getState()")
+            assert unblocked_state["playCount"] == 1, f"{label}: {unblocked_state}"
+            assert unblocked_state["currentId"] == "pa-01-welcome", (
+                f"{label}: openingPendingId was not preserved: {unblocked_state}"
+            )
+            assert unblocked_state["armedForGesture"] is False, (
+                f"{label}: {unblocked_state}"
+            )
+            assert page.evaluate("window.__paPlayedIds") == ["pa-01-welcome"], (
+                f"{label}"
+            )
+            assert page.locator("[data-pa-gate-overlay]").is_hidden() is True, (
+                f"{label}: overlay must hide after playback starts"
+            )
+            assert errors == [], f"{label}: {errors}"
+            page.close()
+
+
 def test_oversized_chime_duration_and_multi_source_chime_guard(browser, tmp_path: Path):
     """Oversized chime.durationMs (1e12 / Infinity) and transcriptDurationMs clamp to MAX_TIMEOUT_MS; multi-source chime after playedConfirmed never rolls back."""
     site = build_harness_site(

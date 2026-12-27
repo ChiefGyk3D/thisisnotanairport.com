@@ -1896,18 +1896,18 @@
         state.armedForGesture = false;
         disarmFirstGestureUnlock();
         render();
-        playNow();
+        playNow({ rearmOnBlock: true });
       });
     }
     if (gateEnterBtn) {
       gateEnterBtn.addEventListener('click', function () {
-        if (state.destroyed) {
+        if (state.destroyed || !state.armedForGesture || !state.enabled) {
           return;
         }
         state.armedForGesture = false;
         disarmFirstGestureUnlock();
         render();
-        playNow();
+        playNow({ rearmOnBlock: true });
       });
     }
     if (gateMuteBtn) {
