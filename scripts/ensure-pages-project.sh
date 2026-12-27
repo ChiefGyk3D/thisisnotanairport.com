@@ -63,21 +63,48 @@ fi
 unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY CURL_HOME
 
 url="${base%/}/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects"
-body="$(mktemp)"
-trap 'rm -f "$body"' EXIT
+max_body_bytes=1048576
+stream_cap_bytes=$((max_body_bytes + 1))
+tmp_dir="$(mktemp -d)"
+hdr="$tmp_dir/headers"
+body="$tmp_dir/body"
+trap 'rm -rf "$tmp_dir"' EXIT
 
 api() {
     local method="$1" target="$2" data="${3:-}"
-    local args=(--disable -sS -H @- -o "$body" -w '%{http_code}' -X "$method" --connect-timeout 10 --max-time 30)
+    local args=(--disable -sS -H @- -D "$hdr" -X "$method" --connect-timeout 10 --max-time 30)
+    local ps=() size_bytes=0 code=""
     if [[ "${CF_ALLOW_HTTP:-}" != "1" ]]; then
         args+=(--proto '=https' --tlsv1.2)
     fi
     if [[ -n "$data" ]]; then
         args+=(-H 'Content-Type: application/json' --data "$data")
     fi
+    : >"$hdr"
     : >"$body"
+    # Cap response transfer during download so an oversized body cannot
+    # exhaust disk even on chunked responses without Content-Length.
+    set +o pipefail
     printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN" |
-        timeout -k 5 35 curl "${args[@]}" "$target"
+        timeout -k 5 35 curl "${args[@]}" "$target" |
+        head -c "$stream_cap_bytes" >"$body"
+    ps=("${PIPESTATUS[@]}")
+    set -o pipefail
+
+    size_bytes="$(wc -c <"$body")"
+    if [[ "$size_bytes" -gt "$max_body_bytes" ]]; then
+        echo "::error title=Pages project::Cloudflare API response exceeded ${max_body_bytes} byte limit" >&2
+        return 1
+    fi
+    if [[ "${ps[0]}" -ne 0 || "${ps[1]}" -ne 0 || "${ps[2]}" -ne 0 ]]; then
+        return 1
+    fi
+    code="$(tr -d '\r' <"$hdr" | awk '/^HTTP\/[0-9.]+[ \t]+[0-9]{3}/ { c = $2 } END { print c }')"
+    if [[ ! "$code" =~ ^[0-9]{3}$ ]]; then
+        echo "::error title=Pages project::Cloudflare API returned no valid HTTP status line" >&2
+        return 1
+    fi
+    printf '%s\n' "$code"
 }
 
 verify_project_response() {
@@ -85,7 +112,7 @@ verify_project_response() {
     local size_bytes got_branch got_name
 
     size_bytes="$(wc -c <"$body")"
-    if [[ "$size_bytes" -le 0 || "$size_bytes" -gt 1048576 ]]; then
+    if [[ "$size_bytes" -le 0 || "$size_bytes" -gt "$max_body_bytes" ]]; then
         echo "::error title=Pages project::${op} returned an empty or oversized response body"
         return 1
     fi

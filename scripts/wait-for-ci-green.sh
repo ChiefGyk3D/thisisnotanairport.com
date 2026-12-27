@@ -78,7 +78,7 @@ fi
 
 query_runs() {
     timeout -k 5 30 "$gh_bin" api --paginate "repos/${repo}/actions/workflows/${workflow_file}/runs?head_sha=${sha}&per_page=100" \
-        --jq '.workflow_runs[] | [(.run_started_at // .created_at // "9999-12-31T23:59:59Z"), (.id | tostring), ((.path // "") | if . == "" then "-" else . end), ((.head_branch // "") | if . == "" then "-" else . end), ((.head_sha // "") | if . == "" then "-" else . end), ((.event // "") | if . == "" then "-" else . end), (.pull_requests | length | tostring), ((.status // "") | if . == "" then "-" else . end), ((.conclusion // "") | if . == "" then "-" else . end)] | @tsv'
+        --jq '.workflow_runs[] | [(.run_started_at // .created_at // "9999-12-31T23:59:59Z"), (.id | tostring), ((.path // "") | if . == "" then "-" else . end), ((.head_branch // "") | if . == "" then "-" else . end), ((.head_sha // "") | if . == "" then "-" else . end), ((.event // "") | if . == "" then "-" else . end), (if (.pull_requests | type) == "array" then (.pull_requests | length | tostring) else "invalid" end), ((.status // "") | if . == "" then "-" else . end), ((.conclusion // "") | if . == "" then "-" else . end)] | @tsv'
 }
 
 query_jobs() {

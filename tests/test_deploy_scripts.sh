@@ -239,6 +239,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_response(200)
             self.end_headers()
             self.wfile.write(b"not-valid-json")
+        elif name == "oversized-proj":
+            self.send_response(200)
+            self.end_headers()
+            # Exceed 1 MiB cap during transfer without Content-Length.
+            chunk = b"x" * 65536
+            try:
+                for _ in range(20):
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
         elif name in projects:
             self.send_response(200)
             self.end_headers()
@@ -313,6 +324,11 @@ expect_fail "R2: ensure-pages-project rejects POST 200 with success=false" "succ
 expect_fail "R2: ensure-pages-project rejects GET 200 with malformed JSON" "success=true" \
     env CLOUDFLARE_API_TOKEN="$valid_token" CLOUDFLARE_ACCOUNT_ID="$valid_account" \
     CLOUDFLARE_PAGES_PROJECT="bad-json-proj" PRODUCTION_BRANCH="main" CF_ALLOW_HTTP=1 CF_API_BASE="http://127.0.0.1:${cf_port}" \
+    bash "$repo_root/scripts/ensure-pages-project.sh"
+
+expect_fail "R2-CAP: ensure-pages-project caps and rejects oversized response body" "exceeded 1048576 byte limit" \
+    env CLOUDFLARE_API_TOKEN="$valid_token" CLOUDFLARE_ACCOUNT_ID="$valid_account" \
+    CLOUDFLARE_PAGES_PROJECT="oversized-proj" PRODUCTION_BRANCH="main" CF_ALLOW_HTTP=1 CF_API_BASE="http://127.0.0.1:${cf_port}" \
     bash "$repo_root/scripts/ensure-pages-project.sh"
 
 expect_ok "ensure-pages-project creates missing project (GET 404 -> POST 200)" \
@@ -454,48 +470,67 @@ cat >"$gh_stub" <<'SH'
 set -euo pipefail
 mode="${STUB_MODE:-success}"
 url=""
+jq_expr=""
+prev=""
 for arg in "$@"; do
+    if [[ "$prev" == "--jq" ]]; then
+        jq_expr="$arg"
+        prev=""
+        continue
+    fi
     case "$arg" in
+        --jq) prev="--jq" ;;
         repos/*) url="$arg" ;;
     esac
 done
 sha="abcdef0123456789abcdef0123456789abcdef01"
+json_payload='{}'
 case "$url" in
     *"/actions/workflows/ci.yml/runs"*)
         if [[ "$mode" == "success" ]]; then
-            printf '2026-12-27T01:00:00Z\t101\t.github/workflows/ci.yml\tmain\t%s\tpush\t0\tcompleted\tsuccess\n' "$sha"
+            json_payload="$(printf '{"workflow_runs":[{"run_started_at":"2026-12-27T01:00:00Z","id":101,"path":".github/workflows/ci.yml","head_branch":"main","head_sha":"%s","event":"push","pull_requests":[],"status":"completed","conclusion":"success"}]}' "$sha")"
         elif [[ "$mode" == "dispatch_success" ]]; then
-            printf '2026-12-27T01:05:00Z\t104\t.github/workflows/ci.yml\tmain\t%s\tworkflow_dispatch\t0\tcompleted\tsuccess\n' "$sha"
+            json_payload="$(printf '{"workflow_runs":[{"run_started_at":"2026-12-27T01:05:00Z","id":104,"path":".github/workflows/ci.yml","head_branch":"main","head_sha":"%s","event":"workflow_dispatch","pull_requests":[],"status":"completed","conclusion":"success"}]}' "$sha")"
         elif [[ "$mode" == "failure" ]]; then
-            printf '2026-12-27T01:00:00Z\t102\t.github/workflows/ci.yml\tmain\t%s\tpush\t0\tcompleted\tfailure\n' "$sha"
+            json_payload="$(printf '{"workflow_runs":[{"run_started_at":"2026-12-27T01:00:00Z","id":102,"path":".github/workflows/ci.yml","head_branch":"main","head_sha":"%s","event":"push","pull_requests":[],"status":"completed","conclusion":"failure"}]}' "$sha")"
         elif [[ "$mode" == "pr_only" ]]; then
-            printf '2026-12-27T01:00:00Z\t103\t.github/workflows/ci.yml\tmain\t%s\tpush\t1\tcompleted\tsuccess\n' "$sha"
-            printf '2026-12-27T01:01:00Z\t105\t.github/workflows/ci.yml\tmain\t%s\tpull_request\t0\tcompleted\tsuccess\n' "$sha"
+            json_payload="$(printf '{"workflow_runs":[{"run_started_at":"2026-12-27T01:00:00Z","id":103,"path":".github/workflows/ci.yml","head_branch":"main","head_sha":"%s","event":"push","pull_requests":[{"number":7}],"status":"completed","conclusion":"success"},{"run_started_at":"2026-12-27T01:01:00Z","id":105,"path":".github/workflows/ci.yml","head_branch":"main","head_sha":"%s","event":"pull_request","pull_requests":[],"status":"completed","conclusion":"success"}]}' "$sha" "$sha")"
+        elif [[ "$mode" == "null_or_missing_prs" ]]; then
+            json_payload="$(printf '{"workflow_runs":[{"run_started_at":"2026-12-27T01:00:00Z","id":109,"path":".github/workflows/ci.yml","head_branch":"main","head_sha":"%s","event":"push","pull_requests":null,"status":"completed","conclusion":"success"},{"run_started_at":"2026-12-27T01:01:00Z","id":110,"path":".github/workflows/ci.yml","head_branch":"main","head_sha":"%s","event":"push","status":"completed","conclusion":"success"}]}' "$sha" "$sha")"
         elif [[ "$mode" == "spoofed_workflow" ]]; then
-            printf '2026-12-27T01:00:00Z\t102\t.github/workflows/ci.yml\tmain\t%s\tpush\t0\tcompleted\tfailure\n' "$sha"
-            printf '2026-12-27T01:05:00Z\t106\t.github/workflows/spoof.yml\tmain\t%s\tpush\t0\tcompleted\tsuccess\n' "$sha"
+            json_payload="$(printf '{"workflow_runs":[{"run_started_at":"2026-12-27T01:00:00Z","id":102,"path":".github/workflows/ci.yml","head_branch":"main","head_sha":"%s","event":"push","pull_requests":[],"status":"completed","conclusion":"failure"},{"run_started_at":"2026-12-27T01:05:00Z","id":106,"path":".github/workflows/spoof.yml","head_branch":"main","head_sha":"%s","event":"push","pull_requests":[],"status":"completed","conclusion":"success"}]}' "$sha" "$sha")"
         elif [[ "$mode" == "missing_gate_job" ]]; then
-            printf '2026-12-27T01:00:00Z\t107\t.github/workflows/ci.yml\tmain\t%s\tpush\t0\tcompleted\tsuccess\n' "$sha"
+            json_payload="$(printf '{"workflow_runs":[{"run_started_at":"2026-12-27T01:00:00Z","id":107,"path":".github/workflows/ci.yml","head_branch":"main","head_sha":"%s","event":"push","pull_requests":[],"status":"completed","conclusion":"success"}]}' "$sha")"
         elif [[ "$mode" == "skipped_gate_job" ]]; then
-            printf '2026-12-27T01:00:00Z\t108\t.github/workflows/ci.yml\tmain\t%s\tpush\t0\tcompleted\tsuccess\n' "$sha"
+            json_payload="$(printf '{"workflow_runs":[{"run_started_at":"2026-12-27T01:00:00Z","id":108,"path":".github/workflows/ci.yml","head_branch":"main","head_sha":"%s","event":"push","pull_requests":[],"status":"completed","conclusion":"success"}]}' "$sha")"
+        else
+            json_payload='{"workflow_runs":[]}'
         fi
         ;;
     *"/actions/runs/101/jobs"*)
-        printf '101\t%s\tCI green\tcompleted\tsuccess\n' "$sha"
+        json_payload="$(printf '{"jobs":[{"run_id":101,"head_sha":"%s","name":"CI green","status":"completed","conclusion":"success"}]}' "$sha")"
         ;;
     *"/actions/runs/104/jobs"*)
-        printf '104\t%s\tCI green\tcompleted\tsuccess\n' "$sha"
+        json_payload="$(printf '{"jobs":[{"run_id":104,"head_sha":"%s","name":"CI green","status":"completed","conclusion":"success"}]}' "$sha")"
         ;;
     *"/actions/runs/106/jobs"*)
-        printf '106\t%s\tCI green\tcompleted\tsuccess\n' "$sha"
+        json_payload="$(printf '{"jobs":[{"run_id":106,"head_sha":"%s","name":"CI green","status":"completed","conclusion":"success"}]}' "$sha")"
         ;;
     *"/actions/runs/107/jobs"*)
-        printf '107\t%s\tOther job\tcompleted\tsuccess\n' "$sha"
+        json_payload="$(printf '{"jobs":[{"run_id":107,"head_sha":"%s","name":"Other job","status":"completed","conclusion":"success"}]}' "$sha")"
         ;;
     *"/actions/runs/108/jobs"*)
-        printf '108\t%s\tCI green\tcompleted\tskipped\n' "$sha"
+        json_payload="$(printf '{"jobs":[{"run_id":108,"head_sha":"%s","name":"CI green","status":"completed","conclusion":"skipped"}]}' "$sha")"
+        ;;
+    *"/actions/runs/109/jobs"* | *"/actions/runs/110/jobs"*)
+        json_payload="$(printf '{"jobs":[{"run_id":109,"head_sha":"%s","name":"CI green","status":"completed","conclusion":"success"},{"run_id":110,"head_sha":"%s","name":"CI green","status":"completed","conclusion":"success"}]}' "$sha" "$sha")"
         ;;
 esac
+if [[ -n "$jq_expr" ]]; then
+    printf '%s\n' "$json_payload" | jq -r "$jq_expr"
+else
+    printf '%s\n' "$json_payload"
+fi
 SH
 chmod +x "$gh_stub"
 
@@ -514,6 +549,10 @@ expect_fail "wait-for-ci-green fails immediately on trusted ci.yml failure" "con
 
 expect_fail "wait-for-ci-green ignores PR-bound runs and fails closed" "no trusted" \
     env GH_BIN="$gh_stub" STUB_MODE=pr_only WAIT_TIMEOUT_SECONDS=1 POLL_INTERVAL_SECONDS=1 \
+    bash "$repo_root/scripts/wait-for-ci-green.sh" "ChiefGyk3D/thisisnotanairport.com" "$sha_sample"
+
+expect_fail "R5-GAP: wait-for-ci-green fails closed when pull_requests is null or missing" "no trusted" \
+    env GH_BIN="$gh_stub" STUB_MODE=null_or_missing_prs WAIT_TIMEOUT_SECONDS=1 POLL_INTERVAL_SECONDS=1 \
     bash "$repo_root/scripts/wait-for-ci-green.sh" "ChiefGyk3D/thisisnotanairport.com" "$sha_sample"
 
 expect_fail "R5: wait-for-ci-green ignores newer spoofed workflow path and fails on ci.yml failure" "concluded failure" \
