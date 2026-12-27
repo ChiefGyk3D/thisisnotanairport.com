@@ -224,6 +224,10 @@ def run_smoke_test(
                         "document.documentElement.scrollWidth <= innerWidth"
                     ), f"Horizontal overflow at width {width}px"
 
+                gate_overlay = page.locator("[data-pa-gate-overlay]")
+                if gate_overlay.count() > 0 and gate_overlay.is_visible():
+                    page.click('[data-pa-gate-action="enter"]')
+
                 page.click("#pause")
                 assert int(page.evaluate("page")) == 0, (
                     f"Expected initial page 0, got {page.evaluate('page')}"

@@ -201,6 +201,13 @@ def _assert_board_matches_page(page: Page, expected_page: int) -> None:
     assert snapshot["pageLabel"] == expected_label
 
 
+def _dismiss_gate_overlay(page: Page) -> None:
+    """Dismiss the Gate Entry checkpoint if headless autoplay was blocked."""
+    overlay = page.locator("[data-pa-gate-overlay]")
+    if overlay.count() > 0 and overlay.is_visible():
+        page.click('[data-pa-gate-action="enter"]')
+
+
 def test_rapid_prev_next_settles_exact_258_tiles_and_spaces(
     browser_engine: tuple[str, Browser],
 ) -> None:
@@ -210,6 +217,7 @@ def test_rapid_prev_next_settles_exact_258_tiles_and_spaces(
     )
     try:
         page.goto(INDEX_URI)
+        _dismiss_gate_overlay(page)
         page.click("#pause")
         _assert_board_matches_page(page, 0)
 
@@ -291,6 +299,7 @@ def test_mobile_hidden_columns_and_midflight_resize_never_leave_stuck_tiles(
     )
     try:
         page.goto(INDEX_URI)
+        _dismiss_gate_overlay(page)
         page.click("#pause")
 
         # On mobile (<= 760px), Time and Gate columns are display:none.
@@ -334,6 +343,7 @@ def test_keyboard_controls_focus_return_and_row_aria_labels(
     )
     try:
         page.goto(INDEX_URI)
+        _dismiss_gate_overlay(page)
 
         # Verify Tab order reaches main interactive controls in reading order.
         page.focus("#sound")
@@ -453,6 +463,7 @@ def test_reduced_motion_manual_navigation_settles_immediately(
     )
     try:
         page.goto(INDEX_URI)
+        _dismiss_gate_overlay(page)
         assert page.evaluate("paused") is True
         assert page.locator("#pause").get_attribute("aria-label") == "Resume rotation"
         _assert_board_matches_page(page, 0)
@@ -516,6 +527,7 @@ def test_paused_board_never_restarts_on_visibility_dialog_or_motion_changes(
     )
     try:
         page.goto(INDEX_URI)
+        _dismiss_gate_overlay(page)
 
         # Initially unpaused: rotation timer is armed.
         assert page.evaluate("paused") is False
@@ -651,6 +663,7 @@ def test_audio_clatter_cleanup_and_error_resilience(
     )
     try:
         page.goto(INDEX_URI)
+        _dismiss_gate_overlay(page)
         page.click("#pause")
 
         # #sound toggles PA announcements; board has zero synthetic flap clatter timers.
@@ -698,6 +711,7 @@ def test_audio_clatter_cleanup_and_error_resilience(
     )
     try:
         page2.goto(INDEX_URI)
+        _dismiss_gate_overlay(page2)
         page2.click("#pause")
         page2.click("#sound")
         page2.click("#next")
@@ -748,6 +762,7 @@ def test_page_counter_formats_double_digit_pages_cleanly(
     )
     try:
         page.goto(f"http://127.0.0.1:{port}/index.html?seasonal=off")
+        _dismiss_gate_overlay(page)
         assert page.evaluate("pages") == 12
         assert page.locator("#page").inner_text() == "PAGE 01 / 12"
 

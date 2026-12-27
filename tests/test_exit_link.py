@@ -64,6 +64,9 @@ def _verify_boarding_pass_and_exit_link(page: Page, start_url: str) -> None:
 
     page.route("**/*", intercept_external)
     page.goto(start_url)
+    gate_overlay = page.locator("[data-pa-gate-overlay]")
+    if gate_overlay.count() > 0 and gate_overlay.is_visible():
+        page.click('[data-pa-gate-action="enter"]')
     initial_url = page.url
 
     # Verify configured EXIT_URL is the expected HTTPS GitHub profile.
