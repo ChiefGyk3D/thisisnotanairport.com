@@ -983,7 +983,7 @@
   }
 
   if (studioOverlay) {
-    studioOverlay.addEventListener('keydown', function (event) {
+    doc.addEventListener('keydown', function (event) {
       if (event.key !== 'Tab' || studioOverlay.hidden) {
         return;
       }

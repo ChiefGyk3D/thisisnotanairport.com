@@ -2127,6 +2127,7 @@
     if (!doc || !doc.body || typeof doc.execCommand !== 'function') {
       return Object.freeze({ copied: false, url: text, method: 'manual' });
     }
+    var prevFocus = doc.activeElement;
     var area = doc.createElement('textarea');
     area.value = text;
     area.setAttribute('readonly', 'readonly');
@@ -2141,6 +2142,22 @@
     } finally {
       if (area.parentNode) {
         area.parentNode.removeChild(area);
+      }
+      if (
+        prevFocus &&
+        prevFocus !== area &&
+        prevFocus.isConnected &&
+        typeof prevFocus.focus === 'function'
+      ) {
+        try {
+          prevFocus.focus({ preventScroll: true });
+        } catch (_focusErr) {
+          try {
+            prevFocus.focus();
+          } catch (_ignoreErr) {
+            // Ignore focus restoration errors.
+          }
+        }
       }
     }
     return Object.freeze({
