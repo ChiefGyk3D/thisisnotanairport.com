@@ -1,5 +1,5 @@
 # Hash-locked smoke-test dependencies for .github/workflows/ci.yml (Linux Python 3.12/3.13).
-# All packages verified >= 7 days old on PyPI as of 2026-12-27:
+# All packages verified >= 7 days old on PyPI as of 2026-12-27 UTC:
 #   playwright==1.66.1 (2026-12-18), greenlet==3.5.6 (2026-09-14).
 greenlet==3.5.6 \
     --hash=sha256:e85880b538e59a59f55117b81f208a6660ad5ac328aad9305f812d9b8bc67a0f \

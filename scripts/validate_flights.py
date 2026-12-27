@@ -21,7 +21,7 @@ FIELD_SPECS: Final[tuple[tuple[str, int], ...]] = (
     ("status", 12),
 )
 MIN_SECONDS: Final[float] = 1.0
-MAX_SECONDS: Final[float] = 60.0
+MAX_SECONDS: Final[float] = 20.0
 ALLOWED_DECLARATIONS: Final[frozenset[str]] = frozenset(
     {"EXIT_URL", "SECONDS", "flights"}
 )

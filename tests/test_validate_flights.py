@@ -438,7 +438,7 @@ class TestValidateFlights(unittest.TestCase):
     # --- R1-5: SECONDS finite positive bounds and rotation timeout cap ---
 
     def test_r1_5_seconds_out_of_bounds_or_invalid_fails(self) -> None:
-        for bad_seconds in (10000, 61, 0, -5, "'14'", "true", "Infinity", "014"):
+        for bad_seconds in (10000, 21, 0, -5, "'14'", "true", "Infinity", "014"):
             path = self._write_fixture(
                 _render_flights_js(VALID_SIX_ROWS, seconds=bad_seconds)
             )
@@ -450,7 +450,7 @@ class TestValidateFlights(unittest.TestCase):
             )
 
     def test_r1_5_seconds_boundary_values_pass(self) -> None:
-        for valid_seconds in (1, 14, 60):
+        for valid_seconds in (1, 14, 20):
             path = self._write_fixture(
                 _render_flights_js(VALID_SIX_ROWS, seconds=valid_seconds)
             )
@@ -463,8 +463,9 @@ class TestValidateFlights(unittest.TestCase):
 
     def test_r1_5_rotation_timeout_caps_and_validates_seconds(self) -> None:
         self.assertEqual(_compute_rotation_timeout_ms(14), 18_000)
-        self.assertEqual(_compute_rotation_timeout_ms(60), MAX_ROTATION_TIMEOUT_MS)
-        for bad_val in (10000, 61, 0, -1, float("inf"), float("nan")):
+        self.assertEqual(_compute_rotation_timeout_ms(20), 24_000)
+        self.assertLessEqual(_compute_rotation_timeout_ms(20), MAX_ROTATION_TIMEOUT_MS)
+        for bad_val in (10000, 21, 0, -1, float("inf"), float("nan")):
             with self.assertRaises(ValueError, msg=f"bad SECONDS={bad_val!r}"):
                 _compute_rotation_timeout_ms(bad_val)
         for bad_type in (True, "14", None):
