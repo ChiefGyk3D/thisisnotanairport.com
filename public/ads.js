@@ -82,6 +82,94 @@
       width: 800,
       height: 450,
     }),
+    Object.freeze({
+      id: "spiritually-bankrupt",
+      sponsor: "Spiritually Bankrupt",
+      tagline: "Breathe in. Tap to pay.",
+      detail: "Please secure your own payment method before assisting other passengers.",
+      concourse: "Cabin Services / Row 0",
+      image: "ads/spiritually-bankrupt.svg",
+      alt: "Spiritually Bankrupt. Breathe in. Tap to pay. An oxygen mask accepts contactless payments.",
+      width: 800,
+      height: 450,
+    }),
+    Object.freeze({
+      id: "gate-spring",
+      sponsor: "Gate Spring",
+      tagline: "Same water. Now past security.",
+      detail: "You poured it out at 6:03. We sold it back to you at 6:07. Would you like to leave a tip?",
+      concourse: "Concourse H / H2O",
+      image: "ads/gate-spring.svg",
+      alt: "Gate Spring. Same water. Now past security. A nine-dollar price tag on a water bottle.",
+      width: 800,
+      height: 450,
+    }),
+    Object.freeze({
+      id: "milk-run",
+      sponsor: "Milk Run Airways",
+      tagline: "Dad left for milk? Earn miles.",
+      detail: "Family pooling is available as soon as the other account holder returns. Your balance has been pending since 1998.",
+      concourse: "Gate DAD / Departures only",
+      image: "ads/milk-run.svg",
+      alt: "Milk Run Airways. Dad left for milk? Earn miles. A missing dad notice on a milk carton.",
+      width: 800,
+      height: 450,
+    }),
+    Object.freeze({
+      id: "grass-pass",
+      sponsor: "GrassPass",
+      tagline: "Touch grass. Without going out.",
+      detail: "Your first blade is free. Cancel anytime by calling us from a landline during the vernal equinox.",
+      concourse: "Gate G01 / Indoor meadow",
+      image: "ads/grass-pass.svg",
+      alt: "GrassPass. Touch grass. Without going out. A tuft of lawn bursts through a phone.",
+      width: 800,
+      height: 450,
+    }),
+    Object.freeze({
+      id: "bagabond",
+      sponsor: "Bagabond",
+      tagline: "See the world. Separately.",
+      detail: "You landed in Columbus. Your bag just posted a photo from Lisbon with the caption “Needed this.”",
+      concourse: "Carousel 6 / Eventually",
+      image: "ads/bagabond.svg",
+      alt: "Bagabond. See the world. Separately. A suitcase in sunglasses sports a Lisbon sticker.",
+      width: 800,
+      height: 450,
+    }),
+    Object.freeze({
+      id: "rackonomics",
+      sponsor: "Rackonomics",
+      tagline: "Save $9 a month. Spend $8K.",
+      detail: "My homelab pays for itself in 74 years, assuming electricity becomes free this afternoon.",
+      concourse: "Basement Level / Rack 42",
+      image: "ads/rackonomics.svg",
+      alt: "Rackonomics. Save $9 a month. Spend $8K. A gold coin leans against a server rack.",
+      width: 800,
+      height: 450,
+    }),
+    Object.freeze({
+      id: "oy-vey-airways",
+      sponsor: "Oy Vey Airways",
+      tagline: "Nonstop. For forty years.",
+      detail: "We are beginning our final descent into the Promised LAN. Please return your tablets to their original stone configuration.",
+      concourse: "Gate 613 / Desert Terminal",
+      image: "ads/oy-vey-airways.svg",
+      alt: "Oy Vey Airways. Nonstop. For forty years. A looping flight path over pyramids.",
+      width: 800,
+      height: 450,
+    }),
+    Object.freeze({
+      id: "mic-check",
+      sponsor: "Mic Check Rentals",
+      tagline: "Two mics. One shared brain cell.",
+      detail: "Our relationship advice studio seats two divorced men and the one woman they keep interrupting.",
+      concourse: "Food Court / Podcast Row",
+      image: "ads/mic-check.svg",
+      alt: "Mic Check Rentals. Two mics. One shared brain cell. Two microphones at the food court.",
+      width: 800,
+      height: 450,
+    }),
   ]);
 
   function normalizeBasePath(basePath) {
@@ -216,7 +304,7 @@
     nextBtn.setAttribute('type', 'button');
     nextBtn.setAttribute('aria-label', 'Next parody advertisement');
 
-    const viewBtn = el('button', 'ads-btn', 'All 7 posters');
+    const viewBtn = el('button', 'ads-btn', 'All ' + String(total) + ' posters');
     viewBtn.setAttribute('type', 'button');
     viewBtn.setAttribute('aria-pressed', 'false');
 

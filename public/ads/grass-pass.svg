@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-labelledby="brand copy">
+<title id="brand">GrassPass | Parody advertisement</title>
+<desc id="copy">Touch grass. Without going out. A tuft of lawn bursts through a phone.</desc>
+<defs>
+  <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2" fill="#151515" opacity=".17"/></pattern>
+  <clipPath id="panel"><path d="M534 0H800V450H414Z"/></clipPath>
+</defs>
+<rect width="800" height="450" fill="#181818"/>
+<g clip-path="url(#panel)">
+  <rect width="800" height="450" fill="#8abe73"/>
+  <rect width="800" height="450" fill="url(#dots)"/>
+  <circle cx="642" cy="218" r="135" fill="#fff2d5"/>
+</g>
+<g font-family="Arial, Liberation Sans, sans-serif" font-weight="bold" fill="#fff2d5">
+  <text x="46" y="65" fill="#fbb03b" font-size="26" letter-spacing="1">GRASSPASS</text>
+  <path d="M46 88H410" stroke="#fff2d5" stroke-width="2" opacity=".4"/>
+  <text x="45" y="172" font-size="57">Touch grass.</text>
+<text x="45" y="239" font-size="64">Without</text>
+<text x="45" y="306" font-size="64">going out.</text>
+
+  <text x="46" y="384" font-size="19" fill="#fbb03b" letter-spacing="2">$14.99 PER MINUTE</text>
+  <text x="46" y="416" font-size="14" letter-spacing="3">IDGAF   /   PARODY AD</text>
+</g>
+<g transform="translate(640 222)" stroke="#171717" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="#fff2d5">
+
+<g transform="rotate(13)">
+<rect x="-85" y="-150" width="170" height="308" rx="26" fill="#222"/>
+<rect x="-70" y="-118" width="140" height="236" rx="9" fill="#aedfef"/>
+<path d="M-21 -134H21M-12 137H12" stroke="#fff2d5" stroke-width="6"/>
+<path d="M-70 116V25L-101 -18L-52 1L-69 -64L-29 -18L-10 -88L7 -21L49 -69L39 -11L88 -34L68 25V116Z" fill="#61b763"/>
+<path d="M-42 74L-51 40M-20 50L-6 14M28 81L48 40" fill="none"/>
+</g>
+</g>
+<rect x="11" y="11" width="778" height="428" fill="none" stroke="#fff2d5" stroke-width="2" opacity=".45"/>
+</svg>

@@ -24,6 +24,14 @@ REQUIRED_SPONSORS = (
     "CrowdStrife",
     "Dunning-Kruger University",
     "Emotional Support VPN",
+    "Spiritually Bankrupt",
+    "Gate Spring",
+    "Milk Run Airways",
+    "GrassPass",
+    "Bagabond",
+    "Rackonomics",
+    "Oy Vey Airways",
+    "Mic Check Rentals",
 )
 
 EXPECTED_SVGS = (
@@ -34,6 +42,14 @@ EXPECTED_SVGS = (
     "crowdstrife.svg",
     "dunning-kruger-u.svg",
     "emotional-support-vpn.svg",
+    "spiritually-bankrupt.svg",
+    "gate-spring.svg",
+    "milk-run.svg",
+    "grass-pass.svg",
+    "bagabond.svg",
+    "rackonomics.svg",
+    "oy-vey-airways.svg",
+    "mic-check.svg",
 )
 
 SVG_NS = "{http://www.w3.org/2000/svg}"
@@ -124,7 +140,7 @@ def http_harness(tmp_path: Path) -> Iterator[tuple[str, Path]]:
 
 def test_svg_assets_exist_valid_and_hygienic() -> None:
     svg_files = sorted(p.name for p in ADS_DIR.glob("*.svg"))
-    assert len(svg_files) == 7
+    assert len(svg_files) == len(EXPECTED_SVGS)
     assert set(svg_files) == set(EXPECTED_SVGS)
 
     remote_url_re = re.compile(r"(?:https?:)?//[a-z0-9]", re.IGNORECASE)
@@ -205,7 +221,7 @@ def test_http_carousel_controls_layout_and_accessibility(
         page.goto(f"{base_url}/harness.html", wait_until="networkidle")
 
         sponsors = page.evaluate("window.IDGAFAds.POSTERS.map(p => p.sponsor)")
-        assert len(sponsors) == 7
+        assert len(sponsors) == len(EXPECTED_SVGS)
         assert set(sponsors) == set(REQUIRED_SPONSORS)
 
         onlyvlans = page.evaluate(
@@ -218,7 +234,7 @@ def test_http_carousel_controls_layout_and_accessibility(
         assert "PARODY ADVERTISEMENT" in badge_text.upper()
         assert page.locator(".ads-module a").count() == 0
 
-        # Verify all 7 images loaded cleanly as 800x450 local SVGs.
+        # Verify all images loaded cleanly as 800x450 local SVGs.
         img_metrics = page.evaluate(
             """() => Array.from(document.querySelectorAll('.ads-img')).map(img => ({
                 complete: img.complete,
@@ -228,7 +244,7 @@ def test_http_carousel_controls_layout_and_accessibility(
                 height: img.getBoundingClientRect().height
             }))"""
         )
-        assert len(img_metrics) == 7
+        assert len(img_metrics) == len(EXPECTED_SVGS)
         for metric in img_metrics:
             assert metric["complete"] is True
             assert metric["naturalWidth"] == 800
@@ -250,7 +266,7 @@ def test_http_carousel_controls_layout_and_accessibility(
         # Next / Prev controls work.
         page.get_by_role("button", name="Next parody advertisement").click()
         assert (
-            page.evaluate("window.__adsCtrl.getState().index") == (idx_paused + 1) % 7
+            page.evaluate("window.__adsCtrl.getState().index") == (idx_paused + 1) % len(EXPECTED_SVGS)
         )
         page.get_by_role("button", name="Previous parody advertisement").click()
         assert page.evaluate("window.__adsCtrl.getState().index") == idx_paused
@@ -258,7 +274,7 @@ def test_http_carousel_controls_layout_and_accessibility(
         # Keyboard navigation inside the region.
         page.locator(".ads-btn").first.focus()
         page.keyboard.press("End")
-        assert page.evaluate("window.__adsCtrl.getState().index") == 6
+        assert page.evaluate("window.__adsCtrl.getState().index") == len(EXPECTED_SVGS) - 1
         page.keyboard.press("Home")
         assert page.evaluate("window.__adsCtrl.getState().index") == 0
         page.keyboard.press("ArrowRight")
@@ -266,11 +282,11 @@ def test_http_carousel_controls_layout_and_accessibility(
         page.keyboard.press("ArrowLeft")
         assert page.evaluate("window.__adsCtrl.getState().index") == 0
 
-        # Responsive overflow and zero layout shift across all 7 slides.
+        # Responsive overflow and zero layout shift across all slides.
         for width in (320, 390, 768, 1280):
             page.set_viewport_size({"width": width, "height": 900})
             heights: list[float] = []
-            for idx in range(7):
+            for idx in range(len(EXPECTED_SVGS)):
                 page.evaluate(f"window.__adsCtrl.goTo({idx})")
                 overflow = page.evaluate(
                     "document.documentElement.scrollWidth > window.innerWidth"
@@ -283,8 +299,8 @@ def test_http_carousel_controls_layout_and_accessibility(
                 f"Layout shift detected at {width}px: {heights}"
             )
 
-        # Gallery wall view shows all 7 posters with non-zero bounding boxes and zero overflow.
-        page.get_by_role("button", name="All 7 posters").click()
+        # Gallery wall view shows all posters with non-zero bounding boxes and zero overflow.
+        page.get_by_role("button", name=f"All {len(EXPECTED_SVGS)} posters").click()
         for width in (320, 390, 768, 1280):
             page.set_viewport_size({"width": width, "height": 900})
             overflow = page.evaluate(
@@ -302,7 +318,7 @@ def test_http_carousel_controls_layout_and_accessibility(
                 };
             })"""
         )
-        assert len(visible_boxes) == 7
+        assert len(visible_boxes) == len(EXPECTED_SVGS)
         for box in visible_boxes:
             assert box["visibility"] == "visible"
             assert box["width"] > 0
@@ -377,7 +393,7 @@ def test_file_protocol_works_offline(browser: Browser, tmp_path: Path) -> None:
 
     try:
         page.goto(file_uri, wait_until="load")
-        assert page.evaluate("window.IDGAFAds.POSTERS.length") == 7
+        assert page.evaluate("window.IDGAFAds.POSTERS.length") == len(EXPECTED_SVGS)
         assert page.locator(".ads-badge").is_visible()
 
         loaded = page.evaluate(

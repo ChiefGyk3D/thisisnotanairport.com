@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-labelledby="brand copy">
+<title id="brand">Bagabond | Parody advertisement</title>
+<desc id="copy">See the world. Separately. A suitcase in sunglasses sports a Lisbon sticker.</desc>
+<defs>
+  <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2" fill="#151515" opacity=".17"/></pattern>
+  <clipPath id="panel"><path d="M534 0H800V450H414Z"/></clipPath>
+</defs>
+<rect width="800" height="450" fill="#181818"/>
+<g clip-path="url(#panel)">
+  <rect width="800" height="450" fill="#70d1c5"/>
+  <rect width="800" height="450" fill="url(#dots)"/>
+  <circle cx="642" cy="218" r="135" fill="#fff2d5"/>
+</g>
+<g font-family="Arial, Liberation Sans, sans-serif" font-weight="bold" fill="#fff2d5">
+  <text x="46" y="65" fill="#fbb03b" font-size="26" letter-spacing="1">BAGABOND</text>
+  <path d="M46 88H410" stroke="#fff2d5" stroke-width="2" opacity=".4"/>
+  <text x="45" y="172" font-size="64">See the</text>
+<text x="45" y="239" font-size="64">world.</text>
+<text x="45" y="306" font-size="62">Separately.</text>
+
+  <text x="46" y="384" font-size="19" fill="#fbb03b" letter-spacing="2">SOLO TRAVEL FOR BAGS</text>
+  <text x="46" y="416" font-size="14" letter-spacing="3">IDGAF   /   PARODY AD</text>
+</g>
+<g transform="translate(640 222)" stroke="#171717" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="#fff2d5">
+
+<g transform="rotate(-12)">
+<path d="M-34 -74V-133H34V-74" fill="none"/><path d="M-34 -133H34" stroke-width="14"/>
+<circle cx="-60" cy="118" r="12"/><circle cx="60" cy="118" r="12"/>
+<rect x="-98" y="-80" width="196" height="190" rx="26" fill="#f67d4d"/>
+<path d="M-82 -27H82M-77 -27Q-59 56 -8 -27M8 -27Q59 56 77 -27" fill="#171717"/>
+<path d="M-24 40Q0 61 27 40" fill="none"/>
+<g transform="translate(41 76) rotate(-15)"><rect x="-40" y="-22" width="80" height="44" fill="#fff2d5"/><text y="11" font-family="sans-serif" font-weight="bold" font-size="30" text-anchor="middle" stroke="none" fill="#171717">LIS</text></g></g>
+
+</g>
+<rect x="11" y="11" width="778" height="428" fill="none" stroke="#fff2d5" stroke-width="2" opacity=".45"/>
+</svg>
