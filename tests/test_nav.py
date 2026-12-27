@@ -30,8 +30,8 @@ ATTRACTION_ASSETS = (
     "lostfound.css",
     "complaints.js",
     "complaints.css",
-    "ads.js",
-    "ads.css",
+    "sponsors.js",
+    "sponsors.css",
     "rewards.js",
     "rewards.css",
 )
@@ -165,7 +165,7 @@ def _write_harness(
         "tsa",
         "lostfound",
         "complaints",
-        "ads",
+        "sponsors",
         "rewards",
     ),
 ) -> None:
@@ -175,7 +175,7 @@ def _write_harness(
         "tsa": ("IDGAFTSA", "TSA Checkpoint Ready"),
         "lostfound": ("IDGAFLostFound", "Lost & Found Desk Ready"),
         "complaints": ("IDGAFComplaints", "Complaint Shredder Ready"),
-        "ads": ("IDGAFAds", "Parody Sponsors Wall Ready"),
+        "sponsors": ("IDGAFSponsors", "Parody Sponsors Wall Ready"),
         "rewards": ("IDGAFRewards", "Frequent Fucker Rewards Ready"),
     }
     for slug in include_stubs:
@@ -322,7 +322,7 @@ def test_lazy_loading_destroy_and_unavailable_hiding_over_http_csp(
     headers = parse_public_headers()
 
     with _LocalCSPServer(tmp_path, headers) as server, sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True)
+        browser = pw.chromium.launch(headless=True, args=["--mute-audio"])
         page = browser.new_page()
         errors: list[str] = []
         console_errors: list[str] = []
@@ -360,7 +360,7 @@ def test_lazy_loading_destroy_and_unavailable_hiding_over_http_csp(
         assert page.evaluate("Object.isFrozen(window.IDGAFNav.SECTIONS)")
         assert page.evaluate("window.IDGAFNav.SECTIONS.every(s => Object.isFrozen(s))")
 
-        # Unavailable sections (complaints, ads, rewards, arrivals, checkin) MUST stay hidden.
+        # Unavailable sections (complaints, sponsors, rewards, arrivals, checkin) MUST stay hidden.
         visible_sections = page.evaluate(
             "Array.from(document.querySelectorAll('[data-nav-section]')).map(el => el.dataset.navSection)"
         )
@@ -454,7 +454,7 @@ def test_hostile_asset_paths_basepath_and_hash_xss_rejected(tmp_path: Path) -> N
     headers = parse_public_headers()
 
     with _LocalCSPServer(tmp_path, headers) as server, sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True)
+        browser = pw.chromium.launch(headless=True, args=["--mute-audio"])
         page = browser.new_page()
         errors: list[str] = []
         page.on("pageerror", lambda err: errors.append(str(err)))
@@ -566,7 +566,7 @@ def test_graceful_fallback_and_retry_on_missing_asset(tmp_path: Path) -> None:
     headers = parse_public_headers()
 
     with _LocalCSPServer(tmp_path, headers) as server, sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True)
+        browser = pw.chromium.launch(headless=True, args=["--mute-audio"])
         page = browser.new_page()
         errors: list[str] = []
         page.on("pageerror", lambda err: errors.append(str(err)))
@@ -609,33 +609,49 @@ def test_file_protocol_lazy_load_and_direct_hash(tmp_path: Path) -> None:
             "tsa",
             "lostfound",
             "complaints",
-            "ads",
+            "sponsors",
             "rewards",
             "about",
         ],
     )
 
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True)
+        browser = pw.chromium.launch(headless=True, args=["--mute-audio"])
         page = browser.new_page()
         errors: list[str] = []
         page.on("pageerror", lambda err: errors.append(str(err)))
 
         harness_uri = (tmp_path / "harness.html").resolve().as_uri()
-        page.goto(f"{harness_uri}#section=rewards", wait_until="load")
+        page.goto(f"{harness_uri}#ads", wait_until="load")
 
-        # Direct hash link opens Frequent Fucker Rewards cleanly over file://.
+        # Legacy #ads hash maps cleanly to sponsors and mounts sponsors.js.
+        page.locator('[data-stub-panel="sponsors"]').wait_for(state="visible")
+        assert (
+            page.locator('[data-nav-section="sponsors"]').get_attribute("aria-current")
+            == "page"
+        )
+        assert page.evaluate("window.IDGAFNav.normalizeSectionId('#ads')") == "sponsors"
+        assert (
+            page.evaluate("window.IDGAFNav.normalizeSectionId('#section=ads')")
+            == "sponsors"
+        )
+        assert page.locator("#board-section").is_hidden()
+
+        # Switch to Rewards, then Complaints, then back to Departures over file://.
+        page.click('[data-nav-section="rewards"]')
         page.locator('[data-stub-panel="rewards"]').wait_for(state="visible")
         assert (
             page.locator('[data-nav-section="rewards"]').get_attribute("aria-current")
             == "page"
         )
-        assert page.locator("#board-section").is_hidden()
+        assert page.evaluate("window.__navTestState.destroys") == ["sponsors"]
 
-        # Switch to Complaints and back to Departures over file://.
         page.click('[data-nav-section="complaints"]')
         page.locator('[data-stub-panel="complaints"]').wait_for(state="visible")
-        assert page.evaluate("window.__navTestState.destroys") == ["rewards"]
+        assert page.evaluate("window.__navTestState.destroys") == [
+            "sponsors",
+            "rewards",
+        ]
 
         page.click('[data-nav-section="departures"]')
         assert page.locator("#board-section").is_visible()
@@ -651,7 +667,7 @@ def test_keyboard_navigation_reduced_motion_and_touch_targets(tmp_path: Path) ->
     headers = parse_public_headers()
 
     with _LocalCSPServer(tmp_path, headers) as server, sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True)
+        browser = pw.chromium.launch(headless=True, args=["--mute-audio"])
         page = browser.new_page()
         errors: list[str] = []
         page.on("pageerror", lambda err: errors.append(str(err)))
@@ -722,7 +738,7 @@ def test_responsive_zero_overflow_nav_and_about(tmp_path: Path, width: int) -> N
             "tsa",
             "lostfound",
             "complaints",
-            "ads",
+            "sponsors",
             "rewards",
             "about",
         ],
@@ -730,7 +746,7 @@ def test_responsive_zero_overflow_nav_and_about(tmp_path: Path, width: int) -> N
     headers = parse_public_headers()
 
     with _LocalCSPServer(tmp_path, headers) as server, sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True)
+        browser = pw.chromium.launch(headless=True, args=["--mute-audio"])
         page = browser.new_page(viewport={"width": width, "height": 900})
         errors: list[str] = []
         page.on("pageerror", lambda err: errors.append(str(err)))
@@ -760,7 +776,7 @@ def test_default_available_sections_and_remount_cleanup(tmp_path: Path) -> None:
     headers = parse_public_headers()
 
     with _LocalCSPServer(tmp_path, headers) as server, sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True)
+        browser = pw.chromium.launch(headless=True, args=["--mute-audio"])
         page = browser.new_page()
         errors: list[str] = []
         page.on("pageerror", lambda err: errors.append(str(err)))
@@ -803,7 +819,7 @@ def test_about_page_http_csp_and_file_protocol() -> None:
     headers = parse_public_headers()
 
     with _LocalCSPServer(PUBLIC_DIR, headers) as server, sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True)
+        browser = pw.chromium.launch(headless=True, args=["--mute-audio"])
         page = browser.new_page()
         errors: list[str] = []
         console_errors: list[str] = []
@@ -832,6 +848,22 @@ def test_about_page_http_csp_and_file_protocol() -> None:
             page.locator('[data-nav-section="about"]').get_attribute("aria-current")
             == "page"
         )
+        # Verify full 9-item Terminal Wayfinding bar matches nav.js SECTIONS.
+        nav_sections = page.eval_on_selector_all(
+            ".nav-shell [data-nav-section]",
+            "els => els.map(el => el.getAttribute('data-nav-section'))",
+        )
+        assert nav_sections == [
+            "departures",
+            "arrivals",
+            "checkin",
+            "tsa",
+            "lostfound",
+            "complaints",
+            "sponsors",
+            "rewards",
+            "about",
+        ]
         main_text = page.locator("main").inner_text()
         assert "ZERO TRACKING POLICY" in main_text.upper()
         assert "Apache License, Version 2.0" in main_text

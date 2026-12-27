@@ -14,7 +14,7 @@ from playwright.sync_api import Browser, Page, sync_playwright
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PUBLIC_DIR = REPO_ROOT / "public"
-ADS_DIR = PUBLIC_DIR / "ads"
+POSTERS_DIR = PUBLIC_DIR / "posters"
 
 REQUIRED_SPONSORS = (
     "BetterHelpDesk",
@@ -24,6 +24,14 @@ REQUIRED_SPONSORS = (
     "CrowdStrife",
     "Dunning-Kruger University",
     "Emotional Support VPN",
+    "Spiritually Bankrupt",
+    "Gate Spring",
+    "Milk Run Airways",
+    "GrassPass",
+    "Bagabond",
+    "Rackonomics",
+    "Oy Vey Airways",
+    "Mic Check Rentals",
 )
 
 EXPECTED_SVGS = (
@@ -34,6 +42,14 @@ EXPECTED_SVGS = (
     "crowdstrife.svg",
     "dunning-kruger-u.svg",
     "emotional-support-vpn.svg",
+    "spiritually-bankrupt.svg",
+    "gate-spring.svg",
+    "milk-run.svg",
+    "grass-pass.svg",
+    "bagabond.svg",
+    "rackonomics.svg",
+    "oy-vey-airways.svg",
+    "mic-check.svg",
 )
 
 SVG_NS = "{http://www.w3.org/2000/svg}"
@@ -56,8 +72,13 @@ class _StrictCSPHandler(http.server.SimpleHTTPRequestHandler):
 def _build_harness_site(tmp_path: Path, interval_ms: int = 400) -> Path:
     site = tmp_path / "site"
     site.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(ADS_DIR, site / "ads", dirs_exist_ok=True)
-    for asset in ("ads.css", "ads.js", "style.css", "BarlowCondensed_700Bold.ttf"):
+    shutil.copytree(POSTERS_DIR, site / "posters", dirs_exist_ok=True)
+    for asset in (
+        "sponsors.css",
+        "sponsors.js",
+        "style.css",
+        "BarlowCondensed_700Bold.ttf",
+    ):
         src = PUBLIC_DIR / asset
         if src.exists():
             shutil.copy2(src, site / asset)
@@ -65,8 +86,8 @@ def _build_harness_site(tmp_path: Path, interval_ms: int = 400) -> Path:
     (site / "harness.js").write_text(
         f"""(function () {{
   'use strict';
-  var host = document.getElementById('ad-slot');
-  window.__adsCtrl = window.IDGAFAds.mount(host, {{ intervalMs: {interval_ms} }});
+  var host = document.getElementById('poster-slot');
+  window.__sponsorsCtrl = window.IDGAFSponsors.mount(host, {{ intervalMs: {interval_ms} }});
 }})();
 """,
         encoding="utf-8",
@@ -78,15 +99,15 @@ def _build_harness_site(tmp_path: Path, interval_ms: int = 400) -> Path:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Parody Ads Test Harness</title>
+  <title>Parody Sponsors Test Harness</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="ads.css">
+  <link rel="stylesheet" href="sponsors.css">
 </head>
 <body>
   <main>
-    <div id="ad-slot"></div>
+    <div id="poster-slot"></div>
   </main>
-  <script src="ads.js"></script>
+  <script src="sponsors.js"></script>
   <script src="harness.js"></script>
 </body>
 </html>
@@ -99,7 +120,7 @@ def _build_harness_site(tmp_path: Path, interval_ms: int = 400) -> Path:
 @pytest.fixture(scope="module")
 def browser() -> Iterator[Browser]:
     with sync_playwright() as pw:
-        launched = pw.chromium.launch(headless=True)
+        launched = pw.chromium.launch(headless=True, args=["--mute-audio"])
         try:
             yield launched
         finally:
@@ -123,18 +144,19 @@ def http_harness(tmp_path: Path) -> Iterator[tuple[str, Path]]:
 
 
 def test_svg_assets_exist_valid_and_hygienic() -> None:
-    svg_files = sorted(p.name for p in ADS_DIR.glob("*.svg"))
-    assert len(svg_files) == 7
+    svg_files = sorted(p.name for p in POSTERS_DIR.glob("*.svg"))
+    assert len(svg_files) == len(EXPECTED_SVGS)
     assert set(svg_files) == set(EXPECTED_SVGS)
 
     remote_url_re = re.compile(r"(?:https?:)?//[a-z0-9]", re.IGNORECASE)
     remote_css_url_re = re.compile(r"url\(\s*['\"]?[^#)'\"\s]", re.IGNORECASE)
 
     for filename in EXPECTED_SVGS:
-        svg_path = ADS_DIR / filename
+        svg_path = POSTERS_DIR / filename
         raw = svg_path.read_text(encoding="utf-8")
         assert len(raw.encode("utf-8")) < 16384, f"{filename} exceeds 16 KB"
         assert "\u2014" not in raw, f"Em dash found in {filename}"
+        assert "\u2013" not in raw, f"En dash found in {filename}"
 
         # Strip only the standard XML namespace before checking external URLs.
         stripped = raw.replace('xmlns="http://www.w3.org/2000/svg"', "")
@@ -165,10 +187,37 @@ def test_svg_assets_exist_valid_and_hygienic() -> None:
                     )
 
 
-def test_module_files_no_em_dashes() -> None:
-    for rel in ("ads.js", "ads.css"):
+def test_module_files_no_em_or_en_dashes() -> None:
+    for rel in ("sponsors.js", "sponsors.css"):
         text = (PUBLIC_DIR / rel).read_text(encoding="utf-8")
         assert "\u2014" not in text, f"Em dash found in public/{rel}"
+        assert "\u2013" not in text, f"En dash found in public/{rel}"
+
+
+def test_no_easylist_ads_paths_or_selectors_in_public() -> None:
+    assert not (PUBLIC_DIR / "ads").exists(), "Legacy public/ads/ dir must be removed"
+    assert not (PUBLIC_DIR / "ads.js").exists(), "Legacy public/ads.js must be removed"
+    assert not (PUBLIC_DIR / "ads.css").exists(), (
+        "Legacy public/ads.css must be removed"
+    )
+
+    forbidden_re = re.compile(
+        r"(?:/ads\.js|/ads\.css|['\"]ads\.js['\"]|['\"]ads\.css['\"]|/ads/|['\"]ads/|\.ads-[a-z0-9_-]+)"
+    )
+    for asset in sorted(PUBLIC_DIR.rglob("*")):
+        if not asset.is_file() or asset.suffix.lower() not in {
+            ".html",
+            ".css",
+            ".js",
+            ".svg",
+        }:
+            continue
+        text = asset.read_text(encoding="utf-8")
+        match = forbidden_re.search(text)
+        assert match is None, (
+            f"EasyList-triggering pattern {match.group(0)!r} found in "
+            f"{asset.relative_to(PUBLIC_DIR)}"
+        )
 
 
 def _attach_request_and_error_guards(
@@ -204,23 +253,26 @@ def test_http_carousel_controls_layout_and_accessibility(
     try:
         page.goto(f"{base_url}/harness.html", wait_until="networkidle")
 
-        sponsors = page.evaluate("window.IDGAFAds.POSTERS.map(p => p.sponsor)")
-        assert len(sponsors) == 7
+        sponsors = page.evaluate("window.IDGAFSponsors.POSTERS.map(p => p.sponsor)")
+        assert len(sponsors) == len(EXPECTED_SVGS)
         assert set(sponsors) == set(REQUIRED_SPONSORS)
 
         onlyvlans = page.evaluate(
-            "window.IDGAFAds.POSTERS.find(p => p.sponsor === 'OnlyVLANs').tagline"
+            "window.IDGAFSponsors.POSTERS.find(p => p.sponsor === 'OnlyVLANs').tagline"
         )
         assert "Exclusive content. Strictly segmented." in onlyvlans
 
-        # Clear parody label and zero outbound links inside ad module.
-        badge_text = page.locator(".ads-badge").inner_text()
+        # Clear parody label and zero outbound links inside sponsor module.
+        badge_text = page.locator(".poster-badge").inner_text()
         assert "PARODY ADVERTISEMENT" in badge_text.upper()
-        assert page.locator(".ads-module a").count() == 0
+        assert page.locator(".poster-module a").count() == 0
+        assert page.locator(".poster-slide[data-poster-id]").count() == len(
+            EXPECTED_SVGS
+        )
 
-        # Verify all 7 images loaded cleanly as 800x450 local SVGs.
+        # Verify all 15 images loaded cleanly as 800x450 local SVGs.
         img_metrics = page.evaluate(
-            """() => Array.from(document.querySelectorAll('.ads-img')).map(img => ({
+            """() => Array.from(document.querySelectorAll('.poster-img')).map(img => ({
                 complete: img.complete,
                 naturalWidth: img.naturalWidth,
                 naturalHeight: img.naturalHeight,
@@ -228,7 +280,7 @@ def test_http_carousel_controls_layout_and_accessibility(
                 height: img.getBoundingClientRect().height
             }))"""
         )
-        assert len(img_metrics) == 7
+        assert len(img_metrics) == len(EXPECTED_SVGS)
         for metric in img_metrics:
             assert metric["complete"] is True
             assert metric["naturalWidth"] == 800
@@ -237,54 +289,59 @@ def test_http_carousel_controls_layout_and_accessibility(
             assert metric["height"] > 0
 
         # Auto-rotation advances when unpaused.
-        page.wait_for_function("window.__adsCtrl.getState().index > 0", timeout=3000)
+        page.wait_for_function(
+            "window.__sponsorsCtrl.getState().index > 0", timeout=3000
+        )
 
         # Pause stops rotation.
-        pause_btn = page.get_by_role("button", name="Pause parody ad rotation")
+        pause_btn = page.get_by_role("button", name="Pause parody poster rotation")
         pause_btn.click()
-        assert page.evaluate("window.__adsCtrl.getState().paused") is True
-        idx_paused = page.evaluate("window.__adsCtrl.getState().index")
+        assert page.evaluate("window.__sponsorsCtrl.getState().paused") is True
+        idx_paused = page.evaluate("window.__sponsorsCtrl.getState().index")
         page.wait_for_timeout(700)
-        assert page.evaluate("window.__adsCtrl.getState().index") == idx_paused
+        assert page.evaluate("window.__sponsorsCtrl.getState().index") == idx_paused
 
         # Next / Prev controls work.
-        page.get_by_role("button", name="Next parody advertisement").click()
-        assert (
-            page.evaluate("window.__adsCtrl.getState().index") == (idx_paused + 1) % 7
-        )
-        page.get_by_role("button", name="Previous parody advertisement").click()
-        assert page.evaluate("window.__adsCtrl.getState().index") == idx_paused
+        page.get_by_role("button", name="Next parody poster").click()
+        assert page.evaluate("window.__sponsorsCtrl.getState().index") == (
+            idx_paused + 1
+        ) % len(EXPECTED_SVGS)
+        page.get_by_role("button", name="Previous parody poster").click()
+        assert page.evaluate("window.__sponsorsCtrl.getState().index") == idx_paused
 
         # Keyboard navigation inside the region.
-        page.locator(".ads-btn").first.focus()
+        page.locator(".poster-btn").first.focus()
         page.keyboard.press("End")
-        assert page.evaluate("window.__adsCtrl.getState().index") == 6
+        assert (
+            page.evaluate("window.__sponsorsCtrl.getState().index")
+            == len(EXPECTED_SVGS) - 1
+        )
         page.keyboard.press("Home")
-        assert page.evaluate("window.__adsCtrl.getState().index") == 0
+        assert page.evaluate("window.__sponsorsCtrl.getState().index") == 0
         page.keyboard.press("ArrowRight")
-        assert page.evaluate("window.__adsCtrl.getState().index") == 1
+        assert page.evaluate("window.__sponsorsCtrl.getState().index") == 1
         page.keyboard.press("ArrowLeft")
-        assert page.evaluate("window.__adsCtrl.getState().index") == 0
+        assert page.evaluate("window.__sponsorsCtrl.getState().index") == 0
 
-        # Responsive overflow and zero layout shift across all 7 slides.
+        # Responsive overflow and zero layout shift across all slides.
         for width in (320, 390, 768, 1280):
             page.set_viewport_size({"width": width, "height": 900})
             heights: list[float] = []
-            for idx in range(7):
-                page.evaluate(f"window.__adsCtrl.goTo({idx})")
+            for idx in range(len(EXPECTED_SVGS)):
+                page.evaluate(f"window.__sponsorsCtrl.goTo({idx})")
                 overflow = page.evaluate(
                     "document.documentElement.scrollWidth > window.innerWidth"
                 )
                 assert not overflow, f"Horizontal overflow in carousel at {width}px"
-                box = page.locator(".ads-module").bounding_box()
+                box = page.locator(".poster-module").bounding_box()
                 assert box is not None and box["height"] > 0
                 heights.append(box["height"])
             assert max(heights) - min(heights) <= 1.0, (
                 f"Layout shift detected at {width}px: {heights}"
             )
 
-        # Gallery wall view shows all 7 posters with non-zero bounding boxes and zero overflow.
-        page.get_by_role("button", name="All 7 posters").click()
+        # Gallery wall view shows all 15 posters with non-zero boxes and zero overflow.
+        page.get_by_role("button", name=f"All {len(EXPECTED_SVGS)} posters").click()
         for width in (320, 390, 768, 1280):
             page.set_viewport_size({"width": width, "height": 900})
             overflow = page.evaluate(
@@ -292,7 +349,7 @@ def test_http_carousel_controls_layout_and_accessibility(
             )
             assert not overflow, f"Horizontal overflow in wall view at {width}px"
         visible_boxes = page.evaluate(
-            """() => Array.from(document.querySelectorAll('.ads-slide')).map(el => {
+            """() => Array.from(document.querySelectorAll('.poster-slide')).map(el => {
                 const style = getComputedStyle(el);
                 const rect = el.getBoundingClientRect();
                 return {
@@ -302,7 +359,7 @@ def test_http_carousel_controls_layout_and_accessibility(
                 };
             })"""
         )
-        assert len(visible_boxes) == 7
+        assert len(visible_boxes) == len(EXPECTED_SVGS)
         for box in visible_boxes:
             assert box["visibility"] == "visible"
             assert box["width"] > 0
@@ -310,26 +367,26 @@ def test_http_carousel_controls_layout_and_accessibility(
 
         # Resume and verify visibilitychange pauses when tab is hidden.
         page.get_by_role("button", name="Single billboard").click()
-        page.get_by_role("button", name="Resume parody ad rotation").click()
-        assert page.evaluate("window.__adsCtrl.getState().timerArmed") is True
+        page.get_by_role("button", name="Resume parody poster rotation").click()
+        assert page.evaluate("window.__sponsorsCtrl.getState().timerArmed") is True
         page.evaluate(
             """() => {
                 Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
                 document.dispatchEvent(new Event('visibilitychange'));
             }"""
         )
-        assert page.evaluate("window.__adsCtrl.getState().timerArmed") is False
+        assert page.evaluate("window.__sponsorsCtrl.getState().timerArmed") is False
         page.evaluate(
             """() => {
                 Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
                 document.dispatchEvent(new Event('visibilitychange'));
             }"""
         )
-        assert page.evaluate("window.__adsCtrl.getState().timerArmed") is True
+        assert page.evaluate("window.__sponsorsCtrl.getState().timerArmed") is True
 
         # Destroy cleans up DOM cleanly.
-        page.evaluate("window.__adsCtrl.destroy()")
-        assert page.locator(".ads-module").count() == 0
+        page.evaluate("window.__sponsorsCtrl.destroy()")
+        assert page.locator(".poster-module").count() == 0
 
         assert not bad_requests, f"External requests detected: {bad_requests}"
         assert not errors, f"Console or page errors detected: {errors}"
@@ -351,14 +408,16 @@ def test_reduced_motion_starts_paused(
 
     try:
         page.goto(f"{base_url}/harness.html", wait_until="networkidle")
-        state = page.evaluate("window.__adsCtrl.getState()")
+        state = page.evaluate("window.__sponsorsCtrl.getState()")
         assert state["reducedMotion"] is True
         assert state["paused"] is True
         assert state["timerArmed"] is False
-        assert "REDUCED MOTION" in page.locator(".ads-state-note").inner_text().upper()
+        assert (
+            "REDUCED MOTION" in page.locator(".poster-state-note").inner_text().upper()
+        )
 
         page.wait_for_timeout(700)
-        assert page.evaluate("window.__adsCtrl.getState().index") == 0
+        assert page.evaluate("window.__sponsorsCtrl.getState().index") == 0
         assert not bad_requests, f"External requests detected: {bad_requests}"
         assert not errors, f"Console or page errors detected: {errors}"
     finally:
@@ -377,18 +436,20 @@ def test_file_protocol_works_offline(browser: Browser, tmp_path: Path) -> None:
 
     try:
         page.goto(file_uri, wait_until="load")
-        assert page.evaluate("window.IDGAFAds.POSTERS.length") == 7
-        assert page.locator(".ads-badge").is_visible()
+        assert page.evaluate("window.IDGAFSponsors.POSTERS.length") == len(
+            EXPECTED_SVGS
+        )
+        assert page.locator(".poster-badge").is_visible()
 
         loaded = page.evaluate(
-            """() => Array.from(document.querySelectorAll('.ads-img')).every(
+            """() => Array.from(document.querySelectorAll('.poster-img')).every(
                 img => img.complete && img.naturalWidth === 800 && img.naturalHeight === 450
             )"""
         )
         assert loaded is True
 
-        page.get_by_role("button", name="Next parody advertisement").click()
-        assert page.evaluate("window.__adsCtrl.getState().index") == 1
+        page.get_by_role("button", name="Next parody poster").click()
+        assert page.evaluate("window.__sponsorsCtrl.getState().index") == 1
         assert not bad_requests, f"Unexpected requests under file://: {bad_requests}"
         assert not errors, f"Errors under file://: {errors}"
     finally:

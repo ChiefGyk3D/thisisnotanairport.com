@@ -91,16 +91,16 @@
       href: null,
     },
     {
-      id: 'ads',
-      code: 'ADS',
+      id: 'sponsors',
+      code: 'SPN',
       label: 'Sponsors',
       title: 'Parody Sponsors',
-      description: 'Fictional terminal wall advertisements with zero tracking.',
+      description: 'Fictional terminal wall posters with zero tracking.',
       kind: 'module',
       issue: 24,
-      script: 'ads.js',
-      style: 'ads.css',
-      globalName: 'IDGAFAds',
+      script: 'sponsors.js',
+      style: 'sponsors.css',
+      globalName: 'IDGAFSponsors',
       href: null,
     },
     {
@@ -150,6 +150,9 @@
   );
 
   var SECTIONS_BY_ID = Object.create(null);
+  var SECTION_ALIASES = Object.freeze({
+    ads: 'sponsors',
+  });
   var ALLOWED_ASSETS = Object.create(null);
   var ALLOWED_LINKS = Object.create(null);
 
@@ -316,6 +319,9 @@
       return null;
     }
     var lowered = trimmed.toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(SECTION_ALIASES, lowered)) {
+      lowered = SECTION_ALIASES[lowered];
+    }
     if (!SECTIONS_BY_ID[lowered]) {
       return null;
     }
@@ -598,6 +604,15 @@
 
     var availableList = resolveAvailableSections(opts.availableSections);
     var availableSet = new Set(availableList);
+    var customSectionSet = new Set();
+    if (Array.isArray(opts.customSections)) {
+      opts.customSections.forEach(function (entry) {
+        var normalizedCustom = normalizeSectionId(entry);
+        if (normalizedCustom && normalizedCustom !== 'departures') {
+          customSectionSet.add(normalizedCustom);
+        }
+      });
+    }
     var boardEl = opts.boardEl && typeof opts.boardEl.setAttribute === 'function' ? opts.boardEl : null;
     var getContext = typeof opts.getContext === 'function' ? opts.getContext : null;
     var onSectionChange = typeof opts.onSectionChange === 'function' ? opts.onSectionChange : null;
@@ -891,6 +906,9 @@
       if (sec.kind === 'link') {
         return Promise.resolve({ ok: false, id: currentSectionId, status: 'link' });
       }
+      if (customSectionSet.has(id)) {
+        return Promise.resolve({ ok: false, id: currentSectionId, status: 'custom' });
+      }
 
       var previousId = currentSectionId;
       var mySeq = ++activationSeq;
@@ -1060,7 +1078,12 @@
         return 'departures';
       }
       var normalized = normalizeSectionId(win.location.hash);
-      if (normalized && availableSet.has(normalized) && SECTIONS_BY_ID[normalized].kind !== 'link') {
+      if (
+        normalized &&
+        availableSet.has(normalized) &&
+        !customSectionSet.has(normalized) &&
+        SECTIONS_BY_ID[normalized].kind !== 'link'
+      ) {
         return normalized;
       }
       return null;
@@ -1139,8 +1162,12 @@
       selectSection: function (id) {
         return activate(id, { updateHash: true, focusPanel: id !== 'departures' });
       },
-      returnToBoard: function () {
-        return activate('departures', { updateHash: true, focusNav: true });
+      returnToBoard: function (returnOpts) {
+        var rCfg = returnOpts && typeof returnOpts === 'object' ? returnOpts : {};
+        return activate('departures', {
+          updateHash: rCfg.updateHash !== false,
+          focusNav: rCfg.focusNav !== false,
+        });
       },
       getAvailableSections: function () {
         return availableList;

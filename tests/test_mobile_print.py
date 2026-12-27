@@ -38,7 +38,7 @@ MOBILE_VIEWPORTS = [
 def browser() -> Iterator[Browser]:
     """Launch one headless Chromium instance for the test module."""
     with sync_playwright() as pw:
-        launched = pw.chromium.launch(headless=True)
+        launched = pw.chromium.launch(headless=True, args=["--mute-audio"])
         try:
             yield launched
         finally:
@@ -304,10 +304,10 @@ def test_print_pdf_renders_single_page(
     assert not errors, errors
 
 
-def test_sound_starts_muted_plays_on_tap_and_stays_silent_when_muted(
+def test_sound_toggles_pa_without_board_flap_clatter(
     page_with_errors: tuple[Page, list[str]],
 ) -> None:
-    """Verify #sound starts muted, plays clatter on tap, and stays silent once re-muted."""
+    """Verify #sound starts armed for PA, toggles PA on/off, and never triggers flap clatter."""
     page, errors = page_with_errors
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(INDEX_URI)
@@ -316,12 +316,12 @@ def test_sound_starts_muted_plays_on_tap_and_stays_silent_when_muted(
     sound_btn = page.locator("#sound")
     waves = page.locator("#waves")
 
-    # Starts muted with no AudioContext allocated yet.
-    assert sound_btn.get_attribute("aria-pressed") == "false"
-    assert waves.get_attribute("d") == MUTED_WAVES_PATH
-    assert page.evaluate("audio == null") is True
+    # PA starts enabled/armed; board has zero Web Audio flap synthesis.
+    assert sound_btn.get_attribute("aria-pressed") == "true"
+    assert waves.get_attribute("d") == UNMUTED_WAVES_PATH
+    assert page.evaluate("typeof audio === 'undefined'") is True
 
-    # Instrument AudioContext.prototype.createBufferSource to observe playback calls.
+    # Instrument AudioContext.prototype.createBufferSource to verify zero flap clatter.
     page.evaluate(
         """() => {
             window.__playCount = 0;
@@ -338,24 +338,23 @@ def test_sound_starts_muted_plays_on_tap_and_stays_silent_when_muted(
         }"""
     )
 
-    # Page flip while muted must not trigger audio.
+    # Page flip never triggers board flap clatter even while PA is enabled.
     page.click("#next")
     page.wait_for_timeout(200)
     assert page.evaluate("window.__playCount") == 0
 
-    # Tap #sound to unmute: aria-pressed becomes true and clatter starts playing.
-    page.click("#sound")
-    assert sound_btn.get_attribute("aria-pressed") == "true"
-    assert waves.get_attribute("d") == UNMUTED_WAVES_PATH
-    page.wait_for_function("window.__playCount > 0", timeout=2000)
-
-    # Tap #sound again to mute: aria-pressed returns to false and stays silent on page flip.
+    # Tap #sound to mute PA: aria-pressed becomes false, waves switch to muted, PA disables.
     page.click("#sound")
     assert sound_btn.get_attribute("aria-pressed") == "false"
     assert waves.get_attribute("d") == MUTED_WAVES_PATH
+    assert page.evaluate("window.IDGAFTerminal.pa.getState().enabled") is False
 
-    page.evaluate("window.__playCount = 0")
+    # Tap #sound again to re-enable PA: still zero board flap clatter.
+    page.click("#sound")
+    assert sound_btn.get_attribute("aria-pressed") == "true"
+    assert waves.get_attribute("d") == UNMUTED_WAVES_PATH
+    assert page.evaluate("window.IDGAFTerminal.pa.getState().enabled") is True
     page.click("#next")
-    page.wait_for_timeout(300)
+    page.wait_for_timeout(200)
     assert page.evaluate("window.__playCount") == 0
     assert not errors, errors

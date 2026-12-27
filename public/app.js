@@ -477,18 +477,54 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 3. Gate PA System (#11 + #12) with Clatter Ducking + #50 Rewards Hook
+  // 3. Gate PA System (#11 + #12 + #35) synced 1:1 with top-right #sound button
   // ---------------------------------------------------------------------------
   var paRoot = doc.getElementById('pa-root');
+  var soundBtn = doc.getElementById('sound');
+  var soundWavesEl = doc.getElementById('waves');
+  var paController = null;
+
+  function syncHeaderSoundButton(enabled) {
+    var on = Boolean(enabled);
+    if (soundBtn) {
+      soundBtn.setAttribute('aria-pressed', String(on));
+      soundBtn.setAttribute(
+        'aria-label',
+        on ? 'Mute PA announcements' : 'Enable PA announcements'
+      );
+      soundBtn.setAttribute(
+        'title',
+        on ? 'Mute PA announcements' : 'Enable PA announcements'
+      );
+    }
+    if (soundWavesEl) {
+      soundWavesEl.setAttribute(
+        'd',
+        on
+          ? 'M16 9Q19 12 16 15M19 6Q25 12 19 18'
+          : 'M16 10L21 15M16 15L21 10'
+      );
+    }
+  }
+
   if (paApi && typeof paApi.mount === 'function' && paRoot) {
-    paApi.mount(paRoot, {
+    paController = paApi.mount(paRoot, {
       catalog: announcementsApi || undefined,
+      autoStart: true,
+      openingAnnouncementId: 'pa-01-welcome',
       getSelectedFlightId: function () {
         var f = getActiveDepartureFlight();
         return f ? f.id : null;
       },
-      onSpeechStateChange: function (isSpeaking) {
-        board.setClatterDucked(Boolean(isSpeaking));
+      onEnabledChange: function (enabled) {
+        syncHeaderSoundButton(enabled);
+      },
+      isMuteTarget: function (target) {
+        return Boolean(
+          soundBtn &&
+            target &&
+            (target === soundBtn || (soundBtn.contains && soundBtn.contains(target)))
+        );
       },
       onAnnouncementPlayed: function (item) {
         if (item && item.achievementId) {
@@ -497,6 +533,15 @@
             achievementId: item.achievementId
           });
         }
+      }
+    });
+    syncHeaderSoundButton(paController.getState().enabled);
+  }
+
+  if (soundBtn) {
+    soundBtn.addEventListener('click', function () {
+      if (paController) {
+        paController.toggle();
       }
     });
   }
@@ -938,7 +983,7 @@
   }
 
   if (studioOverlay) {
-    studioOverlay.addEventListener('keydown', function (event) {
+    doc.addEventListener('keydown', function (event) {
       if (event.key !== 'Tab' || studioOverlay.hidden) {
         return;
       }
@@ -1141,19 +1186,30 @@
   }
 
   if (navApi && typeof navApi.mount === 'function' && navRoot) {
+    var rawInitHash = root.location && typeof root.location.hash === 'string' ? root.location.hash : '';
+    var normalizedInitSec =
+      typeof navApi.normalizeSectionId === 'function'
+        ? navApi.normalizeSectionId(rawInitHash)
+        : null;
+    var startOnArrivals = normalizedInitSec === 'arrivals';
+    var startOnCheckin = normalizedInitSec === 'checkin';
+
     navController = navApi.mount(navRoot, {
       availableSections: [
         'departures',
         'arrivals',
+        'checkin',
         'tsa',
         'lostfound',
         'complaints',
-        'ads',
+        'sponsors',
         'rewards',
         'about'
       ],
+      customSections: ['arrivals', 'checkin'],
       boardEl: boardShell || boardSection,
       mountHostEl: navStage || undefined,
+      initialSection: startOnArrivals || startOnCheckin ? 'departures' : undefined,
       syncHash: true,
       getContext: function (sectionId) {
         if (sectionId === 'rewards') {
@@ -1172,7 +1228,7 @@
       }
     });
 
-    // Coordinate Departures / Arrivals overhead signs directly with the board tab switch.
+    // Coordinate Departures / Arrivals / Check-In overhead signs cleanly without double-mount.
     navRoot.addEventListener(
       'click',
       function (event) {
@@ -1187,14 +1243,51 @@
           navController.returnToBoard().then(function () {
             switchBoardMode('arrivals');
           });
+        } else if (targetSec === 'checkin') {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          if (navController.getState().activeSection !== 'departures') {
+            navController.returnToBoard({ updateHash: false, focusNav: false });
+          }
+          openCheckinFlow(btn);
         } else if (targetSec === 'departures') {
           switchBoardMode('departures');
         }
       },
       true
     );
+
+    if (root && typeof root.addEventListener === 'function') {
+      root.addEventListener('hashchange', function () {
+        var sec =
+          typeof navApi.normalizeSectionId === 'function'
+            ? navApi.normalizeSectionId(root.location.hash)
+            : null;
+        if (sec === 'arrivals') {
+          navController.returnToBoard({ updateHash: false, focusNav: false }).then(function () {
+            switchBoardMode('arrivals');
+          });
+        } else if (sec === 'checkin') {
+          if (navController.getState().activeSection !== 'departures') {
+            navController.returnToBoard({ updateHash: false, focusNav: false });
+          }
+          openCheckinFlow(customizeBtn || leaveBtn);
+        }
+      });
+    }
+
+    if (startOnArrivals) {
+      switchBoardMode('arrivals');
+    } else if (startOnCheckin) {
+      openCheckinFlow(customizeBtn || leaveBtn);
+    }
     syncNavBoardButtons();
   }
+
+  root.IDGAFTerminal = Object.freeze({
+    pa: paController,
+    nav: navController
+  });
 
   // ---------------------------------------------------------------------------
   // 7. Easter Eggs (#26) + Renegade Tux Mascot Tap Hook (#25)

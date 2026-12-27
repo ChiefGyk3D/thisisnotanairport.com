@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-labelledby="brand copy">
+<title id="brand">Milk Run Airways | Parody advertisement</title>
+<desc id="copy">Dad left for milk? Earn miles. A missing dad notice on a milk carton.</desc>
+<defs>
+  <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2" fill="#151515" opacity=".17"/></pattern>
+  <clipPath id="panel"><path d="M534 0H800V450H414Z"/></clipPath>
+</defs>
+<rect width="800" height="450" fill="#181818"/>
+<g clip-path="url(#panel)">
+  <rect width="800" height="450" fill="#fbb03b"/>
+  <rect width="800" height="450" fill="url(#dots)"/>
+  <circle cx="642" cy="218" r="135" fill="#fff2d5"/>
+</g>
+<g font-family="Arial, Liberation Sans, sans-serif" font-weight="bold" fill="#fff2d5">
+  <text x="46" y="65" fill="#fbb03b" font-size="26" letter-spacing="1">MILK RUN AIRWAYS</text>
+  <path d="M46 88H410" stroke="#fff2d5" stroke-width="2" opacity=".4"/>
+  <text x="45" y="172" font-size="64">Dad left</text>
+<text x="45" y="239" font-size="64">for milk?</text>
+<text x="45" y="306" font-size="62">Earn miles.</text>
+
+  <text x="46" y="384" font-size="19" fill="#fbb03b" letter-spacing="2">NO RETURN DATE?</text>
+  <text x="46" y="416" font-size="14" letter-spacing="3">IDGAF   /   PARODY AD</text>
+</g>
+<g transform="translate(640 222)" stroke="#171717" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="#fff2d5">
+
+<g transform="rotate(-10)">
+<path d="M-80 -69L-40 -121H54L84 -66V113L-28 141L-80 107Z" fill="#fdf4dc"/>
+<path d="M-80 -69L-28 -48V141L-80 107Z" fill="#639acb"/>
+<path d="M-28 -48L84 -66M-28 -48L-40 -121L-80 -69M-40 -121V-145H54V-121" fill="#639acb"/>
+<path d="M-28 74L84 52V113L-28 141Z" fill="#639acb"/>
+<text x="29" y="24" font-size="35" transform="rotate(-9 29 24)" text-anchor="middle" font-family="sans-serif" font-weight="bold" fill="#171717" stroke="none">DAD?</text>
+</g>
+</g>
+<rect x="11" y="11" width="778" height="428" fill="none" stroke="#fff2d5" stroke-width="2" opacity=".45"/>
+</svg>

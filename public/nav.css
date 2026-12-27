@@ -525,13 +525,72 @@
   color: #ffcb6c;
 }
 
-@media (max-width: 760px) {
+@media (min-width: 1024px) {
+  .nav-shell {
+    display: flex;
+    align-items: stretch;
+    margin: 6px 0 8px;
+  }
+
   .nav-signbar {
-    padding: 6px 12px;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 5px;
+    padding: 6px 10px;
+    border-bottom: 0;
+    border-right: 2px solid #101010;
   }
 
   .nav-signbar-title {
-    font-size: 16px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .nav-signbar-sub {
+    display: none;
+  }
+
+  .nav-list {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .nav-item {
+    flex: 0 0 auto;
+  }
+
+  .nav-shell .nav-btn,
+  .nav-shell a.nav-btn {
+    min-height: 44px;
+    padding: 6px 8px;
+    gap: 5px;
+    font-size: 14px;
+    letter-spacing: 0.03em;
+  }
+
+  .nav-code {
+    padding: 2px 4px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 760px) {
+  .nav-shell {
+    margin: 8px 0 12px;
+  }
+
+  .nav-signbar {
+    padding: 5px 10px;
+    gap: 6px;
+  }
+
+  .nav-signbar-title {
+    font-size: 15px;
   }
 
   .nav-signbar-sub {
@@ -539,13 +598,25 @@
   }
 
   .nav-list {
-    padding: 8px;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    padding: 6px 8px;
     gap: 6px;
+  }
+
+  .nav-item {
+    flex: 0 0 auto;
   }
 
   .nav-shell .nav-btn,
   .nav-shell a.nav-btn {
-    font-size: 16px;
+    width: auto;
+    min-height: 44px;
+    white-space: nowrap;
+    font-size: 15px;
     padding: 8px 12px;
   }
 
@@ -587,21 +658,13 @@
 
 @media (max-width: 420px) {
   .nav-signbar-sub {
-    margin-left: 0;
-    width: 100%;
-  }
-
-  .nav-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    display: none;
   }
 
   .nav-shell .nav-btn,
   .nav-shell a.nav-btn {
-    width: 100%;
-    white-space: normal;
     padding: 8px 10px;
-    font-size: 15px;
+    font-size: 14px;
   }
 
   .nav-stage .nav-back-btn {

@@ -11,7 +11,7 @@
       tagline: 'OnlyVLANs. Exclusive content. Strictly segmented.',
       detail: '802.1Q trunk access sold separately. Broadcast domains never mingle in this lounge.',
       concourse: 'Concourse B / Tag 404',
-      image: 'ads/onlyvlans.svg',
+      image: 'posters/onlyvlans.svg',
       alt: 'Parody airport poster for OnlyVLANs showing segmented VLAN 10, VLAN 20, and VLAN 69 rack slots with tagline Exclusive content. Strictly segmented.',
       width: 800,
       height: 450,
@@ -22,7 +22,7 @@
       tagline: 'Route your eight-paragraph rant through 64 countries.',
       detail: 'Military-grade oversharing with a strict no-logs policy. Nobody read paragraph two anyway.',
       concourse: 'International Departures / Gate 64',
-      image: 'ads/nordventing.svg',
+      image: 'posters/nordventing.svg',
       alt: 'Parody airport poster for NordVenting showing mountain peaks inside a shield and a 64-hop tunnel to /dev/null.',
       width: 800,
       height: 450,
@@ -33,7 +33,7 @@
       tagline: 'Have you tried turning your feelings off and on again?',
       detail: 'Ticket #404992 closed as Working as Intended. Please take our 14-question satisfaction survey.',
       concourse: 'Concourse A / Tier 1 Support',
-      image: 'ads/betterhelpdesk.svg',
+      image: 'posters/betterhelpdesk.svg',
       alt: 'Parody airport poster for BetterHelpDesk showing a support headset and checked boxes for cleared cache and closed wontfix.',
       width: 800,
       height: 450,
@@ -44,7 +44,7 @@
       tagline: 'Thrilled to announce I am leaving this thread forever.',
       detail: 'What missing my flight taught me about B2B SaaS synergy and resilience. Agree?',
       concourse: 'Executive Lounge / Thought Leadership',
-      image: 'ads/linkedout.svg',
+      image: 'posters/linkedout.svg',
       alt: 'Parody airport poster for LinkedOut with an amber out badge and a bar chart comparing Ego +420% to Cares 0%.',
       width: 800,
       height: 450,
@@ -55,7 +55,7 @@
       tagline: 'One Friday update. Every departure board in the terminal.',
       detail: 'Kernel-level disruption at 35,000 feet. Recovery key packed in your lost luggage.',
       concourse: 'Terminal Ops / Friday 4:59 PM',
-      image: 'ads/crowdstrife.svg',
+      image: 'posters/crowdstrife.svg',
       alt: 'Parody airport poster for CrowdStrife showing a crashed terminal monitor stuck at rebooting 0 percent.',
       width: 800,
       height: 450,
@@ -66,7 +66,7 @@
       tagline: 'Online PhD in whatever headline you just skimmed.',
       detail: 'Zero prerequisites. Immediate certainty. Free tuition if you start with "Actually..."',
       concourse: 'Concourse C / Higher Confidence',
-      image: 'ads/dunning-kruger-u.svg',
+      image: 'posters/dunning-kruger-u.svg',
       alt: 'Parody airport poster for Dunning-Kruger University with a graduation cap and a confidence curve pointing to You Are Here at the first peak.',
       width: 800,
       height: 450,
@@ -77,8 +77,96 @@
       tagline: 'Pretend you are in a timezone where nobody tagged you.',
       detail: 'Split-tunnel accountability at altitude. Certified for carry-on drama up to 23 kg.',
       concourse: 'Carry-On Compliance / Max 23 kg',
-      image: 'ads/emotional-support-vpn.svg',
+      image: 'posters/emotional-support-vpn.svg',
       alt: 'Parody airport poster for Emotional Support VPN showing concentric tunnel rings around an amber padlock connected to Not Here.',
+      width: 800,
+      height: 450,
+    }),
+    Object.freeze({
+      id: 'spiritually-bankrupt',
+      sponsor: 'Spiritually Bankrupt',
+      tagline: 'Breathe in. Tap to pay.',
+      detail: 'Please secure your own payment method before assisting other passengers.',
+      concourse: 'Cabin Services / Row 0',
+      image: 'posters/spiritually-bankrupt.svg',
+      alt: 'Spiritually Bankrupt. Breathe in. Tap to pay. An oxygen mask accepts contactless payments.',
+      width: 800,
+      height: 450,
+    }),
+    Object.freeze({
+      id: 'gate-spring',
+      sponsor: 'Gate Spring',
+      tagline: 'Same water. Now past security.',
+      detail: 'You poured it out at 6:03. We sold it back to you at 6:07. Would you like to leave a tip?',
+      concourse: 'Concourse H / H2O',
+      image: 'posters/gate-spring.svg',
+      alt: 'Gate Spring. Same water. Now past security. A nine-dollar price tag on a water bottle.',
+      width: 800,
+      height: 450,
+    }),
+    Object.freeze({
+      id: 'milk-run',
+      sponsor: 'Milk Run Airways',
+      tagline: 'Dad left for milk? Earn miles.',
+      detail: 'Family pooling is available as soon as the other account holder returns. Your balance has been pending since 1998.',
+      concourse: 'Gate DAD / Departures only',
+      image: 'posters/milk-run.svg',
+      alt: 'Milk Run Airways. Dad left for milk? Earn miles. A missing dad notice on a milk carton.',
+      width: 800,
+      height: 450,
+    }),
+    Object.freeze({
+      id: 'grass-pass',
+      sponsor: 'GrassPass',
+      tagline: 'Touch grass. Without going out.',
+      detail: 'Your first blade is free. Cancel anytime by calling us from a landline during the vernal equinox.',
+      concourse: 'Gate G01 / Indoor meadow',
+      image: 'posters/grass-pass.svg',
+      alt: 'GrassPass. Touch grass. Without going out. A tuft of lawn bursts through a phone.',
+      width: 800,
+      height: 450,
+    }),
+    Object.freeze({
+      id: 'bagabond',
+      sponsor: 'Bagabond',
+      tagline: 'See the world. Separately.',
+      detail: 'You landed in Columbus. Your bag just posted a photo from Lisbon with the caption "Needed this."',
+      concourse: 'Carousel 6 / Eventually',
+      image: 'posters/bagabond.svg',
+      alt: 'Bagabond. See the world. Separately. A suitcase in sunglasses sports a Lisbon sticker.',
+      width: 800,
+      height: 450,
+    }),
+    Object.freeze({
+      id: 'rackonomics',
+      sponsor: 'Rackonomics',
+      tagline: 'Save $9 a month. Spend $8K.',
+      detail: 'My homelab pays for itself in 74 years, assuming electricity becomes free this afternoon.',
+      concourse: 'Basement Level / Rack 42',
+      image: 'posters/rackonomics.svg',
+      alt: 'Rackonomics. Save $9 a month. Spend $8K. A gold coin leans against a server rack.',
+      width: 800,
+      height: 450,
+    }),
+    Object.freeze({
+      id: 'oy-vey-airways',
+      sponsor: 'Oy Vey Airways',
+      tagline: 'Nonstop. For forty years.',
+      detail: 'We are beginning our final descent into the Promised LAN. Please return your tablets to their original stone configuration.',
+      concourse: 'Gate 613 / Desert Terminal',
+      image: 'posters/oy-vey-airways.svg',
+      alt: 'Oy Vey Airways. Nonstop. For forty years. A looping flight path over pyramids.',
+      width: 800,
+      height: 450,
+    }),
+    Object.freeze({
+      id: 'mic-check',
+      sponsor: 'Mic Check Rentals',
+      tagline: 'Two mics. One shared brain cell.',
+      detail: 'Our relationship advice studio seats two divorced men and the one woman they keep interrupting.',
+      concourse: 'Food Court / Podcast Row',
+      image: 'posters/mic-check.svg',
+      alt: 'Mic Check Rentals. Two mics. One shared brain cell. Two microphones at the food court.',
       width: 800,
       height: 450,
     }),
@@ -90,7 +178,7 @@
     }
     const trimmed = basePath.trim();
     if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(trimmed)) {
-      throw new RangeError('IDGAFAds basePath must be a local relative or root-relative path.');
+      throw new RangeError('IDGAFSponsors basePath must be a local relative or root-relative path.');
     }
     return trimmed.endsWith('/') ? trimmed : trimmed + '/';
   }
@@ -99,20 +187,20 @@
     if (typeof containerEl === 'string') {
       const found = document.querySelector(containerEl);
       if (!found) {
-        throw new TypeError('IDGAFAds.mount: container selector did not match any element.');
+        throw new TypeError('IDGAFSponsors.mount: container selector did not match any element.');
       }
       return found;
     }
     if (containerEl && containerEl.nodeType === 1) {
       return containerEl;
     }
-    throw new TypeError('IDGAFAds.mount requires an HTMLElement or valid CSS selector.');
+    throw new TypeError('IDGAFSponsors.mount requires an HTMLElement or valid CSS selector.');
   }
 
   function formatCounter(index, total) {
     const current = String(index + 1).padStart(2, '0');
     const max = String(total).padStart(2, '0');
-    return 'AD ' + current + ' / ' + max;
+    return 'POSTER ' + current + ' / ' + max;
   }
 
   function el(tag, className, text) {
@@ -152,34 +240,34 @@
     let timerId = null;
     let destroyed = false;
 
-    const root = el('div', 'ads-module');
+    const root = el('div', 'poster-module');
     root.setAttribute('role', 'region');
     root.setAttribute('aria-roledescription', 'carousel');
-    root.setAttribute('aria-label', 'Parody terminal advertisements');
+    root.setAttribute('aria-label', 'Parody terminal sponsor posters');
 
-    const header = el('div', 'ads-header');
-    const badge = el('span', 'ads-badge', 'Parody Advertisement');
-    const title = el('h2', 'ads-title', 'Terminal Concourse Sponsors');
-    const counter = el('span', 'ads-counter', formatCounter(index, total));
+    const header = el('div', 'poster-header');
+    const badge = el('span', 'poster-badge', 'Parody Advertisement');
+    const title = el('h2', 'poster-title', 'Terminal Concourse Sponsors');
+    const counter = el('span', 'poster-counter', formatCounter(index, total));
     header.append(badge, title, counter);
 
     const disclaimer = el(
       'p',
-      'ads-disclaimer',
+      'poster-disclaimer',
       'Parody posters rendered locally. Strictly separate from genuine project links. Zero ad networks, tracking, or external requests.'
     );
 
-    const stage = el('div', 'ads-stage');
+    const stage = el('div', 'poster-stage');
     stage.setAttribute('aria-live', 'off');
 
     const slideNodes = POSTERS.map(function (poster, i) {
-      const figure = el('figure', 'ads-slide');
-      figure.setAttribute('data-ad-id', poster.id);
+      const figure = el('figure', 'poster-slide');
+      figure.setAttribute('data-poster-id', poster.id);
       figure.setAttribute('aria-roledescription', 'slide');
       figure.setAttribute('aria-label', String(i + 1) + ' of ' + String(total) + ': ' + poster.sponsor);
 
-      const frame = el('div', 'ads-frame');
-      const img = el('img', 'ads-img');
+      const frame = el('div', 'poster-frame');
+      const img = el('img', 'poster-img');
       img.setAttribute('src', basePath + poster.image);
       img.setAttribute('alt', poster.alt);
       img.setAttribute('width', String(poster.width));
@@ -187,14 +275,14 @@
       img.setAttribute('decoding', 'async');
       frame.append(img);
 
-      const caption = el('figcaption', 'ads-caption');
-      const captionTop = el('div', 'ads-caption-top');
-      const sponsor = el('h3', 'ads-sponsor', poster.sponsor);
-      const meta = el('span', 'ads-meta', poster.concourse);
+      const caption = el('figcaption', 'poster-caption');
+      const captionTop = el('div', 'poster-caption-top');
+      const sponsor = el('h3', 'poster-sponsor', poster.sponsor);
+      const meta = el('span', 'poster-meta', poster.concourse);
       captionTop.append(sponsor, meta);
 
-      const tagline = el('p', 'ads-tagline', poster.tagline);
-      const copy = el('p', 'ads-copy', poster.detail);
+      const tagline = el('p', 'poster-tagline', poster.tagline);
+      const copy = el('p', 'poster-copy', poster.detail);
       caption.append(captionTop, tagline, copy);
 
       figure.append(frame, caption);
@@ -202,35 +290,35 @@
       return figure;
     });
 
-    const controls = el('div', 'ads-controls');
-    const navGroup = el('div', 'ads-nav-group');
+    const controls = el('div', 'poster-controls');
+    const navGroup = el('div', 'poster-nav-group');
 
-    const prevBtn = el('button', 'ads-btn', 'Prev');
+    const prevBtn = el('button', 'poster-btn', 'Prev');
     prevBtn.setAttribute('type', 'button');
-    prevBtn.setAttribute('aria-label', 'Previous parody advertisement');
+    prevBtn.setAttribute('aria-label', 'Previous parody poster');
 
-    const pauseBtn = el('button', 'ads-btn', 'Pause');
+    const pauseBtn = el('button', 'poster-btn', 'Pause');
     pauseBtn.setAttribute('type', 'button');
 
-    const nextBtn = el('button', 'ads-btn', 'Next');
+    const nextBtn = el('button', 'poster-btn', 'Next');
     nextBtn.setAttribute('type', 'button');
-    nextBtn.setAttribute('aria-label', 'Next parody advertisement');
+    nextBtn.setAttribute('aria-label', 'Next parody poster');
 
-    const viewBtn = el('button', 'ads-btn', 'All 7 posters');
+    const viewBtn = el('button', 'poster-btn', 'All ' + String(total) + ' posters');
     viewBtn.setAttribute('type', 'button');
     viewBtn.setAttribute('aria-pressed', 'false');
 
     navGroup.append(prevBtn, pauseBtn, nextBtn, viewBtn);
 
-    const dotsWrap = el('div', 'ads-dots');
+    const dotsWrap = el('div', 'poster-dots');
     dotsWrap.setAttribute('role', 'group');
-    dotsWrap.setAttribute('aria-label', 'Select parody advertisement');
+    dotsWrap.setAttribute('aria-label', 'Select parody poster');
 
     const dotButtons = POSTERS.map(function (poster, i) {
-      const dot = el('button', 'ads-dot');
+      const dot = el('button', 'poster-dot');
       dot.setAttribute('type', 'button');
-      dot.setAttribute('aria-label', 'Show ad ' + String(i + 1) + ' of ' + String(total) + ': ' + poster.sponsor);
-      const pip = el('span', 'ads-dot-pip');
+      dot.setAttribute('aria-label', 'Show poster ' + String(i + 1) + ' of ' + String(total) + ': ' + poster.sponsor);
+      const pip = el('span', 'poster-dot-pip');
       pip.setAttribute('aria-hidden', 'true');
       dot.append(pip);
       dot.addEventListener('click', function () {
@@ -243,8 +331,8 @@
       return dot;
     });
 
-    const stateNote = el('span', 'ads-state-note', '');
-    const srStatus = el('div', 'ads-sr-only');
+    const stateNote = el('span', 'poster-state-note', '');
+    const srStatus = el('div', 'poster-sr-only');
     srStatus.setAttribute('role', 'status');
     srStatus.setAttribute('aria-live', 'polite');
     srStatus.setAttribute('aria-atomic', 'true');
@@ -279,18 +367,18 @@
 
     function render(announceChange) {
       const isWall = view === 'wall';
-      stage.classList.toggle('ads-stage--wall', isWall);
+      stage.classList.toggle('poster-stage--wall', isWall);
       counter.textContent = isWall ? 'ALL ' + String(total) + ' POSTERS' : formatCounter(index, total);
 
       slideNodes.forEach(function (slide, i) {
         const active = isWall || i === index;
-        slide.classList.toggle('ads-slide--active', active);
+        slide.classList.toggle('poster-slide--active', active);
         slide.setAttribute('aria-hidden', active ? 'false' : 'true');
       });
 
       dotButtons.forEach(function (dot, i) {
         const current = !isWall && i === index;
-        dot.classList.toggle('ads-dot--active', current);
+        dot.classList.toggle('poster-dot--active', current);
         if (current) {
           dot.setAttribute('aria-current', 'true');
         } else {
@@ -300,7 +388,7 @@
 
       pauseBtn.textContent = paused ? 'Resume' : 'Pause';
       pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
-      pauseBtn.setAttribute('aria-label', paused ? 'Resume parody ad rotation' : 'Pause parody ad rotation');
+      pauseBtn.setAttribute('aria-label', paused ? 'Resume parody poster rotation' : 'Pause parody poster rotation');
 
       viewBtn.textContent = isWall ? 'Single billboard' : 'All ' + String(total) + ' posters';
       viewBtn.setAttribute('aria-pressed', isWall ? 'true' : 'false');
@@ -319,11 +407,11 @@
 
       if (announceChange) {
         if (isWall) {
-          announce('Showing all ' + String(total) + ' parody advertisements.');
+          announce('Showing all ' + String(total) + ' parody sponsor posters.');
         } else {
           const activePoster = POSTERS[index];
           announce(
-            'Parody advertisement ' +
+            'Parody poster ' +
               String(index + 1) +
               ' of ' +
               String(total) +
@@ -363,7 +451,7 @@
       }
       render(false);
       if (fromUser) {
-        announce(paused ? 'Parody ad rotation paused.' : 'Parody ad rotation resumed.');
+        announce(paused ? 'Parody poster rotation paused.' : 'Parody poster rotation resumed.');
       }
       armTimer();
     }
@@ -505,7 +593,7 @@
     };
   }
 
-  global.IDGAFAds = Object.freeze({
+  global.IDGAFSponsors = Object.freeze({
     POSTERS: POSTERS,
     INTERVAL_MS: INTERVAL_MS,
     mount: mount,

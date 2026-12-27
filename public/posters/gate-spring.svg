@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-labelledby="brand copy">
+<title id="brand">Gate Spring | Parody advertisement</title>
+<desc id="copy">Same water. Now past security. A nine-dollar price tag on a water bottle.</desc>
+<defs>
+  <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2" fill="#151515" opacity=".17"/></pattern>
+  <clipPath id="panel"><path d="M534 0H800V450H414Z"/></clipPath>
+</defs>
+<rect width="800" height="450" fill="#181818"/>
+<g clip-path="url(#panel)">
+  <rect width="800" height="450" fill="#59becd"/>
+  <rect width="800" height="450" fill="url(#dots)"/>
+  <circle cx="642" cy="218" r="135" fill="#fff2d5"/>
+</g>
+<g font-family="Arial, Liberation Sans, sans-serif" font-weight="bold" fill="#fff2d5">
+  <text x="46" y="65" fill="#fbb03b" font-size="26" letter-spacing="1">GATE SPRING</text>
+  <path d="M46 88H410" stroke="#fff2d5" stroke-width="2" opacity=".4"/>
+  <text x="45" y="172" font-size="62">Same water.</text>
+<text x="45" y="239" font-size="64">Now past</text>
+<text x="45" y="306" font-size="64">security.</text>
+
+  <text x="46" y="384" font-size="19" fill="#fbb03b" letter-spacing="2">BOTTLED AT GATE 9</text>
+  <text x="46" y="416" font-size="14" letter-spacing="3">IDGAF   /   PARODY AD</text>
+</g>
+<g transform="translate(640 222)" stroke="#171717" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="#fff2d5">
+
+<g transform="rotate(12)"><rect x="-29" y="-150" width="58" height="34" rx="6" fill="#1a8ca7"/>
+<path d="M-21 -116H21V-97Q61 -78 61 -48V122Q61 142 42 142H-42Q-61 142 -61 122V-48Q-61 -78 -21 -97Z" fill="#99e4ec"/>
+<path d="M-39 -41V83" stroke="white" stroke-width="10"/>
+<path d="M-61 -23Q-32 -40 0 -23T61 -23V55H-61Z" fill="#16749b"/>
+<path d="M-44 107H44M-38 121H38" stroke-width="4"/></g>
+<g transform="translate(-55 0) rotate(-13)"><circle r="65" fill="#fbb03b"/><text y="18" font-family="sans-serif" font-weight="bold" font-size="49" text-anchor="middle" fill="#171717" stroke="none">$9</text></g>
+
+</g>
+<rect x="11" y="11" width="778" height="428" fill="none" stroke="#fff2d5" stroke-width="2" opacity=".45"/>
+</svg>
