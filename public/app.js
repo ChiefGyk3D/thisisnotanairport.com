@@ -1206,6 +1206,7 @@
         'rewards',
         'about'
       ],
+      customSections: ['arrivals', 'checkin'],
       boardEl: boardShell || boardSection,
       mountHostEl: navStage || undefined,
       initialSection: startOnArrivals || startOnCheckin ? 'departures' : undefined,
@@ -1245,6 +1246,9 @@
         } else if (targetSec === 'checkin') {
           event.preventDefault();
           event.stopImmediatePropagation();
+          if (navController.getState().activeSection !== 'departures') {
+            navController.returnToBoard({ updateHash: false, focusNav: false });
+          }
           openCheckinFlow(btn);
         } else if (targetSec === 'departures') {
           switchBoardMode('departures');
@@ -1260,10 +1264,13 @@
             ? navApi.normalizeSectionId(root.location.hash)
             : null;
         if (sec === 'arrivals') {
-          navController.returnToBoard().then(function () {
+          navController.returnToBoard({ updateHash: false, focusNav: false }).then(function () {
             switchBoardMode('arrivals');
           });
         } else if (sec === 'checkin') {
+          if (navController.getState().activeSection !== 'departures') {
+            navController.returnToBoard({ updateHash: false, focusNav: false });
+          }
           openCheckinFlow(customizeBtn || leaveBtn);
         }
       });

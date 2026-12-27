@@ -494,3 +494,102 @@ def test_pa_autostart_welcome_first_gesture_unlock_and_mute_guard(mode: str) -> 
             ctx2.close()
         finally:
             browser.close()
+
+
+def test_checkin_hashchange_stays_modal_only_and_keeps_board_visible() -> None:
+    """Regression test for PR #39 r5064672218: #checkin must never mount in #nav-stage or hide #board-shell."""
+    with _serve_public_with_csp() as base_url, sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True, args=["--mute-audio"])
+        try:
+            ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+            page = ctx.new_page()
+            errors: list[str] = []
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+
+            page.goto(f"{base_url}/index.html?seasonal=off", wait_until="load")
+            assert page.locator("#board-shell").is_visible()
+            assert page.locator("#nav-stage").is_hidden()
+
+            # Trigger live hashchange to #checkin while on Departures.
+            page.evaluate("() => { window.location.hash = '#checkin'; }")
+            page.wait_for_function(
+                "() => typeof window.IDGAFCheckin === 'object' && document.querySelectorAll('dialog').length >= 2"
+            )
+            assert page.locator("#nav-stage").is_hidden()
+            assert page.locator("#board-shell").is_visible()
+            assert (
+                page.evaluate("() => window.IDGAFTerminal.nav.getState().activeSection")
+                == "departures"
+            )
+
+            # Closing the Check-in modal leaves #board-shell visible and #nav-stage hidden.
+            page.keyboard.press("Escape")
+            page.wait_for_function(
+                "() => document.querySelectorAll('dialog').length === 1"
+            )
+            assert page.locator("#nav-stage").is_hidden()
+            assert page.locator("#board-shell").is_visible()
+
+            # Also verify hashchange to #checkin from an attraction wing restores #board-shell.
+            page.click('#nav-root [data-nav-section="tsa"]')
+            page.wait_for_function("() => typeof window.IDGAFTSA === 'object'")
+            assert page.locator("#nav-stage").is_visible()
+            page.evaluate("() => { window.location.hash = '#checkin'; }")
+            page.wait_for_function(
+                "() => document.querySelectorAll('dialog').length >= 2"
+            )
+            assert page.locator("#nav-stage").is_hidden()
+            assert page.locator("#board-shell").is_visible()
+            page.keyboard.press("Escape")
+            page.wait_for_function(
+                "() => document.querySelectorAll('dialog').length === 1"
+            )
+            assert page.locator("#nav-stage").is_hidden()
+            assert page.locator("#board-shell").is_visible()
+            assert not errors, errors
+            ctx.close()
+        finally:
+            browser.close()
+
+
+def test_pa_autostart_falls_back_to_transcript_when_audio_genuinely_unavailable() -> (
+    None
+):
+    """Regression test for PR #39 r5064672241: genuine audio unavailability must fall back to transcript mode."""
+    unavailable_audio_script = """
+        (() => {
+            window.AudioContext = undefined;
+            window.webkitAudioContext = undefined;
+            HTMLMediaElement.prototype.play = function () {
+                const err = new Error('The media resource is not supported');
+                err.name = 'NotSupportedError';
+                return Promise.reject(err);
+            };
+        })();
+    """
+    with _serve_public_with_csp() as base_url, sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True, args=["--mute-audio"])
+        try:
+            ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+            ctx.add_init_script(unavailable_audio_script)
+            page = ctx.new_page()
+            errors: list[str] = []
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+
+            page.goto(f"{base_url}/index.html?seasonal=off", wait_until="load")
+            page.wait_for_function(
+                "() => window.IDGAFTerminal && window.IDGAFTerminal.pa.getState().phase === 'transcript'"
+            )
+            st = page.evaluate("() => window.IDGAFTerminal.pa.getState()")
+            assert st["armedForGesture"] is False
+            assert st["audioMode"] == "unavailable"
+            assert st["currentId"] == "pa-01-welcome"
+            assert st["playCount"] == 1
+            assert (
+                "WELCOME ANNOUNCEMENT" in page.locator("[data-pa-title]").inner_text()
+            )
+            assert "PA READY" not in page.locator("[data-pa-transcript]").inner_text()
+            assert not errors, errors
+            ctx.close()
+        finally:
+            browser.close()

@@ -836,7 +836,11 @@
         }
         started = true;
         if (!audioContext || audioContext.state !== 'running') {
-          onComplete('unavailable');
+          onComplete(
+            audioContext && audioContext.state === 'suspended'
+              ? 'blocked'
+              : 'unavailable'
+          );
           return;
         }
         try {
@@ -905,7 +909,11 @@
       var resumeGuard = setTimeout(function () {
         if (!started && myToken === playbackToken && !state.destroyed) {
           started = true;
-          onComplete('unavailable');
+          onComplete(
+            audioContext && audioContext.state === 'suspended'
+              ? 'blocked'
+              : 'unavailable'
+          );
         }
       }, 120);
 
@@ -917,11 +925,13 @@
               clearTimeout(resumeGuard);
               scheduleNotes();
             },
-            function () {
+            function (err) {
               clearTimeout(resumeGuard);
               if (!started && myToken === playbackToken && !state.destroyed) {
                 started = true;
-                onComplete('unavailable');
+                onComplete(
+                  isAutoplayBlockedError(err) ? 'blocked' : 'unavailable'
+                );
               }
             }
           );
@@ -929,9 +939,9 @@
           clearTimeout(resumeGuard);
           scheduleNotes();
         }
-      } catch (_err) {
+      } catch (err) {
         clearTimeout(resumeGuard);
-        onComplete('unavailable');
+        onComplete(isAutoplayBlockedError(err) ? 'blocked' : 'unavailable');
       }
     }
 
@@ -946,12 +956,12 @@
         if (myToken !== playbackToken || state.destroyed) {
           return;
         }
-        if (onAutoplayBlocked && chimeMode === 'unavailable') {
+        if (onAutoplayBlocked && chimeMode === 'blocked') {
           onAutoplayBlocked();
           return;
         }
         state.phase = 'pause';
-        if (chimeMode === 'unavailable') {
+        if (chimeMode === 'unavailable' || chimeMode === 'blocked') {
           state.audioMode = 'unavailable';
         } else if (chimeMode === 'webaudio') {
           state.audioMode = 'webaudio';
