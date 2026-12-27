@@ -38,13 +38,14 @@
 <p>There’s no need to announce your departure.</p></div>
 <img id="tux-mascot" src="tux.png" alt="Renegade Tux giving you the finger">
 </header>
+<div id="nav-root"></div>
 <div id="board-shell">
 <section id="board-section" aria-label="Departures board">
 <div class="bar">
 <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="4" fill="#fbb03b"/><path d="M4 27H32V30H4ZM4 15L7 14L12 17L17 15L10 7L14 6L24 12L30 10Q35 10 31 14L10 23Z"/></svg>
 <h2>DEPARTURES</h2>
 <span class="clock">LOCAL TIME <time></time></span>
-<button id="sound" aria-label="Flap sound" aria-pressed="false" title="Toggle flap sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M16 10L21 15M16 15L21 10"/></svg></button>
+<button id="sound" aria-label="PA announcements" aria-pressed="true" title="Toggle PA announcements"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/></svg></button>
 </div>
 <div id="board-tabs" class="arrivals-toolbar">
 <div class="arrivals-tablist" role="tablist" aria-label="Flight board view">
@@ -79,7 +80,6 @@
 <div id="share-root"></div>
 </div>
 </div>
-<div id="nav-root"></div>
 <section id="nav-stage" class="nav-stage" hidden></section>
 </main>
 <dialog aria-labelledby="passTitle">

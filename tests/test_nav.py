@@ -832,6 +832,22 @@ def test_about_page_http_csp_and_file_protocol() -> None:
             page.locator('[data-nav-section="about"]').get_attribute("aria-current")
             == "page"
         )
+        # Verify full 9-item Terminal Wayfinding bar matches nav.js SECTIONS.
+        nav_sections = page.eval_on_selector_all(
+            ".nav-shell [data-nav-section]",
+            "els => els.map(el => el.getAttribute('data-nav-section'))",
+        )
+        assert nav_sections == [
+            "departures",
+            "arrivals",
+            "checkin",
+            "tsa",
+            "lostfound",
+            "complaints",
+            "ads",
+            "rewards",
+            "about",
+        ]
         main_text = page.locator("main").inner_text()
         assert "ZERO TRACKING POLICY" in main_text.upper()
         assert "Apache License, Version 2.0" in main_text

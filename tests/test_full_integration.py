@@ -126,8 +126,31 @@ def test_full_terminal_lazy_loading_tabs_selection_pa_checkin_and_eggs(
             )
             page.goto(target_url, wait_until="load")
 
-            # 1. Instant first screen intact: silent, 258 tiles, zero lazy modules loaded.
-            assert page.locator("#sound").get_attribute("aria-pressed") == "false"
+            # 1. Instant first screen intact: PA armed/on, 258 tiles, zero lazy modules loaded,
+            # and Terminal Wayfinding sits above the board.
+            assert page.locator("#sound").get_attribute("aria-pressed") == "true"
+            assert page.evaluate("() => typeof audio === 'undefined'") is True
+            nav_box = page.locator("#nav-root").bounding_box()
+            board_box = page.locator("#board-shell").bounding_box()
+            assert nav_box is not None and board_box is not None
+            assert nav_box["y"] < board_box["y"], (
+                f"Expected #nav-root above #board-shell, got {nav_box['y']} >= {board_box['y']}"
+            )
+            nav_sections = page.eval_on_selector_all(
+                "#nav-root [data-nav-section]",
+                "els => els.map(el => el.getAttribute('data-nav-section'))",
+            )
+            assert nav_sections == [
+                "departures",
+                "arrivals",
+                "checkin",
+                "tsa",
+                "lostfound",
+                "complaints",
+                "ads",
+                "rewards",
+                "about",
+            ]
             assert page.locator("#rows .row").count() == 6
             assert page.locator("dialog").count() == 1
             for lazy_global in (
@@ -266,7 +289,11 @@ def test_full_terminal_lazy_loading_tabs_selection_pa_checkin_and_eggs(
                 "() => document.querySelectorAll('dialog').length === 1"
             )
 
-            # 5. Overhead wayfinding signage (#20) strictly lazy-loads #21-#25.
+            # 5. Overhead wayfinding signage (#20 + #35) stays at exact top position and
+            # strictly lazy-loads #21-#25.
+            dep_nav_y = page.evaluate(
+                "() => document.getElementById('nav-root').getBoundingClientRect().top + window.scrollY"
+            )
             for section_id, global_name in (
                 ("tsa", "IDGAFTSA"),
                 ("lostfound", "IDGAFLostFound"),
@@ -279,6 +306,12 @@ def test_full_terminal_lazy_loading_tabs_selection_pa_checkin_and_eggs(
                     "(name) => typeof window[name] === 'object'", arg=global_name
                 )
                 assert page.locator("#nav-stage").is_visible()
+                wing_nav_y = page.evaluate(
+                    "() => document.getElementById('nav-root').getBoundingClientRect().top + window.scrollY"
+                )
+                assert abs(wing_nav_y - dep_nav_y) <= 2, (
+                    f"Nav bar shifted vertically on {section_id}: {dep_nav_y} -> {wing_nav_y}"
+                )
 
             # Verify queued 1-click passes (row 1 deduped across reopen -> 1, row 0 -> 1) + studio pass (1) = exact 3.
             rewards_state = page.evaluate("() => window.IDGAFRewards.getState()")
@@ -334,5 +367,121 @@ def test_full_terminal_lazy_loading_tabs_selection_pa_checkin_and_eggs(
                 f"External requests ({mode}): {external_requests}"
             )
             context.close()
+        finally:
+            browser.close()
+
+
+@pytest.mark.parametrize("mode", ["http", "file"])
+def test_pa_autostart_welcome_first_gesture_unlock_and_mute_guard(mode: str) -> None:
+    """Verify #35: PA arms on autoplay block, opens with pa-01-welcome, no-repeat, and Mute-first guard."""
+    # Simulate browser autoplay block before first user gesture, then allow play() after gesture.
+    autoplay_block_script = """
+        (() => {
+            let unlocked = false;
+            window.addEventListener('pointerdown', () => { unlocked = true; }, true);
+            window.addEventListener('keydown', () => { unlocked = true; }, true);
+            const origPlay = HTMLMediaElement.prototype.play;
+            HTMLMediaElement.prototype.play = function () {
+                if (!unlocked) {
+                    const err = new Error('play() failed because the user did not interact');
+                    err.name = 'NotAllowedError';
+                    return Promise.reject(err);
+                }
+                return origPlay ? origPlay.apply(this, arguments) : Promise.resolve();
+            };
+        })();
+    """
+    with _serve_public_with_csp() as base_url, sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True, args=["--mute-audio"])
+        try:
+            target_url = (
+                f"{base_url}/index.html?seasonal=off"
+                if mode == "http"
+                else f"{INDEX_URI}?seasonal=off"
+            )
+
+            # Case 1: Autoplay blocked -> armed as PA Ready -> first click plays pa-01-welcome
+            # without repeating pa-01-welcome across the remaining 43 standard items.
+            ctx1 = browser.new_context(viewport={"width": 1280, "height": 800})
+            ctx1.add_init_script(autoplay_block_script)
+            p1 = ctx1.new_page()
+            errors1: list[str] = []
+            p1.on("pageerror", lambda exc: errors1.append(str(exc)))
+            p1.goto(target_url, wait_until="load")
+            p1.wait_for_function(
+                "() => window.IDGAFTerminal && window.IDGAFTerminal.pa.getState().armedForGesture === true"
+            )
+            st_armed = p1.evaluate("() => window.IDGAFTerminal.pa.getState()")
+            assert st_armed["enabled"] is True
+            assert st_armed["playCount"] == 0
+            assert "PA READY" in p1.locator("[data-pa-transcript]").inner_text()
+            assert p1.locator("#sound").get_attribute("aria-pressed") == "true"
+
+            # First interaction anywhere on page unlocks and plays pa-01-welcome FIRST.
+            p1.click("header h1")
+            p1.wait_for_function(
+                "() => window.IDGAFTerminal.pa.getState().playCount === 1"
+            )
+            st_first = p1.evaluate("() => window.IDGAFTerminal.pa.getState()")
+            assert st_first["currentId"] == "pa-01-welcome"
+            assert st_first["armedForGesture"] is False
+            assert "WELCOME ANNOUNCEMENT" in p1.locator("[data-pa-title]").inner_text()
+            assert p1.evaluate("() => typeof audio === 'undefined'") is True
+
+            # Subsequent picks from standard pool do NOT repeat pa-01-welcome until exhausted.
+            subsequent_ids = p1.evaluate(
+                """() => {
+                    const seen = [];
+                    let standardDrawn = 0;
+                    for (let i = 0; i < 60 && standardDrawn < 43; i += 1) {
+                        const item = window.IDGAFTerminal.pa.playNow();
+                        if (!item) break;
+                        seen.push(item.id);
+                        if (item.pool === 'standard') {
+                            standardDrawn += 1;
+                        }
+                    }
+                    window.IDGAFTerminal.pa.stop();
+                    return seen;
+                }"""
+            )
+            assert "pa-01-welcome" not in subsequent_ids, (
+                "pa-01-welcome repeated before remaining 43 standard items were exhausted"
+            )
+            assert not errors1, errors1
+            ctx1.close()
+
+            # Case 2: First click directly on #sound mutes PA without playing any announcement.
+            ctx2 = browser.new_context(viewport={"width": 1280, "height": 800})
+            ctx2.add_init_script(autoplay_block_script)
+            p2 = ctx2.new_page()
+            errors2: list[str] = []
+            p2.on("pageerror", lambda exc: errors2.append(str(exc)))
+            p2.goto(target_url, wait_until="load")
+            p2.wait_for_function(
+                "() => window.IDGAFTerminal && window.IDGAFTerminal.pa.getState().armedForGesture === true"
+            )
+            p2.click("#sound")
+            p2.wait_for_timeout(120)
+            st_muted = p2.evaluate("() => window.IDGAFTerminal.pa.getState()")
+            assert st_muted["enabled"] is False
+            assert st_muted["armedForGesture"] is False
+            assert st_muted["playCount"] == 0
+            assert p2.locator("#sound").get_attribute("aria-pressed") == "false"
+            assert p2.evaluate("() => typeof audio === 'undefined'") is True
+
+            # Clicking #sound back ON starts pa-01-welcome cleanly (zero flap clatter).
+            p2.click("#sound")
+            p2.wait_for_function(
+                "() => window.IDGAFTerminal.pa.getState().playCount === 1"
+            )
+            assert (
+                p2.evaluate("() => window.IDGAFTerminal.pa.getState().currentId")
+                == "pa-01-welcome"
+            )
+            assert p2.locator("#sound").get_attribute("aria-pressed") == "true"
+            assert p2.evaluate("() => typeof audio === 'undefined'") is True
+            assert not errors2, errors2
+            ctx2.close()
         finally:
             browser.close()

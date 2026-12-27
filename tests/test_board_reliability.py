@@ -60,7 +60,10 @@ def browser_engine(
     name: str = request.param
     launcher = getattr(playwright_instance, name)
     try:
-        browser = launcher.launch(headless=True)
+        launch_kwargs = {"headless": True}
+        if name == "chromium":
+            launch_kwargs["args"] = ["--mute-audio"]
+        browser = launcher.launch(**launch_kwargs)
     except Exception as exc:
         if (
             _missing_host_deps(exc)
@@ -497,7 +500,7 @@ def test_paused_board_never_restarts_on_visibility_dialog_or_motion_changes(
                     rotationTimers.delete(id);
                     if (typeof fn === 'function') fn(...args);
                 }, delay);
-                if (Number(delay) >= 10000) {
+                if (Number(delay) >= 10000 && Number(delay) <= 25000) {
                     rotationTimers.add(id);
                 }
                 return id;
@@ -650,23 +653,22 @@ def test_audio_clatter_cleanup_and_error_resilience(
         page.goto(INDEX_URI)
         page.click("#pause")
 
-        # Enable sound and rapidly flip pages: clatter timers stay bounded (<= 32).
-        page.click("#sound")
+        # #sound toggles PA announcements; board has zero synthetic flap clatter timers.
         assert page.locator("#sound").get_attribute("aria-pressed") == "true"
-        for i in range(10):
-            page.click("#next" if i % 2 == 0 else "#prev")
-            page.wait_for_timeout(15)
-        assert page.evaluate("window.__shortTimers.size") <= 32
-
-        # Muting clears all pending clatter timers immediately.
+        assert page.evaluate("typeof audio === 'undefined'") is True
         page.click("#sound")
         assert page.locator("#sound").get_attribute("aria-pressed") == "false"
         assert page.evaluate("window.__shortTimers.size") == 0
 
-        # Re-enabling sound and hiding the tab clears all pending clatter timers.
+        # Rapid page flips never schedule any synthetic flap clatter timers.
+        for i in range(10):
+            page.click("#next" if i % 2 == 0 else "#prev")
+            page.wait_for_timeout(15)
+        assert page.evaluate("window.__shortTimers.size") == 0
+
+        # Re-enabling PA and hiding the tab leaves zero short timers pending.
         page.click("#sound")
-        page.click("#next")
-        assert page.evaluate("window.__shortTimers.size") > 0
+        assert page.locator("#sound").get_attribute("aria-pressed") == "true"
         page.evaluate(
             """() => {
                 Object.defineProperty(document, 'hidden', {

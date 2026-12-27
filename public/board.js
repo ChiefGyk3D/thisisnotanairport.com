@@ -43,12 +43,6 @@ let userPaused = false;
 let paused = motion.matches;
 let page = 0;
 let timer = null;
-let audio = null;
-let noise = null;
-let clatterFilter = null;
-let clatterGain = null;
-let clatterDucked = false;
-let clicks = [];
 let lastFocus = null;
 let boardMode = 'departures';
 const pageByMode = { departures: 0, arrivals: 0 };
@@ -277,131 +271,6 @@ function flap(tile, ch, delay, visible) {
   topAnim.oncancel = cleanup;
 }
 
-function isSoundOn() {
-  return $('sound').getAttribute('aria-pressed') === 'true';
-}
-
-function setSoundUI(on) {
-  $('sound').setAttribute('aria-pressed', String(on));
-  $('waves').setAttribute(
-    'd',
-    on ? 'M16 9Q19 12 16 15M19 6Q25 12 19 18' : 'M16 10L21 15M16 15L21 10'
-  );
-}
-
-function clearClatter() {
-  clicks.forEach(clearTimeout);
-  clicks = [];
-}
-
-function applyClatterGain() {
-  if (!audio || !clatterGain) return;
-  const target = clatterDucked ? 0.14 : 0.72;
-  try {
-    const now = audio.currentTime;
-    clatterGain.gain.cancelScheduledValues(now);
-    clatterGain.gain.setTargetAtTime(target, now, 0.04);
-  } catch {
-    try {
-      clatterGain.gain.value = target;
-    } catch {}
-  }
-}
-
-function setClatterDucked(ducked) {
-  clatterDucked = Boolean(ducked);
-  applyClatterGain();
-}
-
-function ensureAudio() {
-  if (audio && noise) return true;
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx) return false;
-  try {
-    audio = new AudioCtx();
-    const rate = audio.sampleRate;
-    const len = Math.max(128, Math.floor(rate * 0.024));
-    noise = audio.createBuffer(1, len, rate);
-    const data = noise.getChannelData(0);
-    // Warm mechanical Solari flap click: smoothed transient + damped woody thump.
-    let lp1 = 0;
-    let lp2 = 0;
-    for (let i = 0; i < len; i++) {
-      const t = i / rate;
-      const white = Math.random() * 2 - 1;
-      lp1 += 0.24 * (white - lp1);
-      lp2 += 0.24 * (lp1 - lp2);
-      const clickEnv = Math.exp(-t * 280);
-      const thump =
-        0.38 * Math.sin(2 * Math.PI * 680 * t) * Math.exp(-t * 210) +
-        0.22 * Math.sin(2 * Math.PI * 1420 * t) * Math.exp(-t * 320);
-      const fadeIn = i < 16 ? i / 16 : 1;
-      data[i] = fadeIn * 0.16 * (lp2 * 1.15 * clickEnv + thump);
-    }
-    try {
-      clatterFilter = audio.createBiquadFilter();
-      clatterFilter.type = 'lowpass';
-      clatterFilter.frequency.value = 1850;
-      clatterFilter.Q.value = 0.7;
-      clatterGain = audio.createGain();
-      clatterGain.gain.value = clatterDucked ? 0.14 : 0.72;
-      clatterFilter.connect(clatterGain);
-      clatterGain.connect(audio.destination);
-    } catch {
-      clatterFilter = null;
-      clatterGain = null;
-    }
-    return true;
-  } catch {
-    audio = null;
-    noise = null;
-    clatterFilter = null;
-    clatterGain = null;
-    return false;
-  }
-}
-
-function clatter() {
-  clearClatter();
-  if (!isSoundOn() || !audio || !noise || motion.matches || document.hidden) return;
-  for (let i = 0; i < 28; i++) {
-    clicks.push(
-      setTimeout(() => {
-        if (!isSoundOn() || !audio || !noise || motion.matches || document.hidden) return;
-        try {
-          const src = audio.createBufferSource();
-          src.buffer = noise;
-          src.playbackRate.value = 0.82 + Math.random() * 0.36;
-          src.connect(clatterFilter || audio.destination);
-          src.start();
-        } catch {}
-      }, 75 + i * 26 + Math.random() * 18)
-    );
-  }
-}
-
-$('sound').onclick = () => {
-  const on = !isSoundOn();
-  if (!on) {
-    setSoundUI(false);
-    clearClatter();
-    return;
-  }
-  if (!ensureAudio()) {
-    setSoundUI(false);
-    clearClatter();
-    return;
-  }
-  setSoundUI(true);
-  try {
-    const resumed = audio.resume();
-    if (resumed && typeof resumed.catch === 'function') {
-      resumed.catch(() => {});
-    }
-  } catch {}
-  clatter();
-};
-
 function arm() {
   clearTimeout(timer);
   timer = null;
@@ -459,7 +328,6 @@ function show(step) {
   });
   syncDots(pages);
   $('page').textContent = 'PAGE ' + pad2(page + 1) + ' / ' + pad2(pages);
-  clatter();
   arm();
   notifyRender();
 }
@@ -475,7 +343,6 @@ function pause(value) {
 function onMotionChange() {
   if (motion.matches) {
     settleAll();
-    clearClatter();
     pause(true);
   } else if (!userPaused && paused) {
     pause(false);
@@ -484,7 +351,6 @@ function onMotionChange() {
 
 function onVisibilityChange() {
   if (document.hidden) {
-    clearClatter();
     settleAll();
   }
   arm();
@@ -606,7 +472,6 @@ function setMode(nextMode) {
   pageByMode[boardMode] = page;
   boardMode = targetMode;
   page = pageByMode[boardMode] || 0;
-  clearClatter();
   settleAll();
   if (boardMode === 'arrivals' && pass.open) {
     pass.close();
@@ -686,7 +551,6 @@ window.IDGAFBoard = Object.freeze({
   goToFlightById,
   openPassForFlight,
   closePass,
-  setClatterDucked,
   setSelectedFlightResolver: fn => {
     selectedFlightResolver = typeof fn === 'function' ? fn : null;
   },
