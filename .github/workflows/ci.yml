@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: Apache-2.0
+# Preflight CI and security checks for thisisnotanairport.com.
+# Reusable workflows live in ChiefGyk3D/git-your-ship-together (GYST).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    uses: ChiefGyk3D/git-your-ship-together/.github/workflows/python-ci.yml@9199d2f35321dafa6f0b38fd8698372892e2681f # v1.45.0
+    permissions:
+      contents: read
+      pull-requests: read  # required at parse time by python-ci.yml classify job
+      id-token: write  # required at parse time by python-ci.yml coverage job (skipped when codecov is false)
+    with:
+      runs-on: '"ubuntu-24.04"'
+      python-versions: '["3.12", "3.13"]'
+      coverage-python-version: "3.13"
+      install-command: |
+        python -m pip install --disable-pip-version-check --no-input --require-hashes --no-deps -r .github/requirements/test.txt
+      test-command: |
+        python scripts/validate_flights.py
+        pytest -q tests/test_validate_flights.py
+      lint-command: |
+        python -m py_compile scripts/validate_flights.py tests/test_validate_flights.py test.py
+        ruff check .
+        ruff format --check .
+      smoke-install-command: |
+        python -m pip install --disable-pip-version-check --no-input --require-hashes --no-deps -r .github/requirements/smoke.txt
+        python -m playwright install chromium
+      smoke-command: python test.py
+      docker-build: false
+      egress-policy: block
+      extra-allowed-endpoints: "cdn.playwright.dev:443 playwright.download.prss.microsoft.com:443"
+
+  security:
+    uses: ChiefGyk3D/git-your-ship-together/.github/workflows/security.yml@9199d2f35321dafa6f0b38fd8698372892e2681f # v1.45.0
+    permissions:
+      contents: read
+      security-events: write  # CodeQL, gitleaks, and Semgrep SARIF uploads
+      pull-requests: write  # dependency-review PR summary comment on failure
+      id-token: write  # required at parse time by security.yml snyk/scorecard jobs (both disabled)
+    with:
+      runs-on: '"ubuntu-24.04"'
+      codeql-languages: python,javascript-typescript,actions
+      pip-audit-requirements: ""
+      egress-policy: block
+
+  ci-green:
+    name: CI green
+    if: always()
+    needs: [ci, security]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: block
+          allowed-endpoints: api.github.com:443 github.com:443 results-receiver.actions.githubusercontent.com:443
+          disable-sudo: true
+          disable-telemetry: true
+
+      - name: Verify all required jobs succeeded
+        env:
+          CI_RESULT: ${{ needs.ci.result }}
+          SECURITY_RESULT: ${{ needs.security.result }}
+        run: |
+          set -euo pipefail
+          printf 'ci=%s security=%s\n' "$CI_RESULT" "$SECURITY_RESULT"
+          if [ "$CI_RESULT" != "success" ] || [ "$SECURITY_RESULT" != "success" ]; then
+            echo "::error title=CI green::required check failed, was canceled, or was skipped unexpectedly (ci=$CI_RESULT, security=$SECURITY_RESULT)"
+            exit 1
+          fi
