@@ -593,3 +593,105 @@ def test_pa_autostart_falls_back_to_transcript_when_audio_genuinely_unavailable(
             ctx.close()
         finally:
             browser.close()
+
+
+def test_pa_gesture_hardening_safari_click_backstop_and_drag_off_integration() -> None:
+    """Regression test for #40: full terminal PA stays PA Ready across non-activation keys, drag-off, and blocked pointerdown."""
+    safari_block_script = """
+        (() => {
+            let clickUnlocked = false;
+            window.addEventListener('click', () => { clickUnlocked = true; }, true);
+            const origPlay = HTMLMediaElement.prototype.play;
+            HTMLMediaElement.prototype.play = function () {
+                if (!clickUnlocked) {
+                    return Promise.reject(
+                        new DOMException(
+                            'The request is not allowed by the user agent',
+                            'NotAllowedError'
+                        )
+                    );
+                }
+                return origPlay ? origPlay.apply(this, arguments) : Promise.resolve();
+            };
+        })();
+    """
+    with _serve_public_with_csp() as base_url, sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True, args=["--mute-audio"])
+        try:
+            ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+            ctx.add_init_script(safari_block_script)
+            page = ctx.new_page()
+            errors: list[str] = []
+            page.on("pageerror", lambda exc: errors.append(str(exc)))
+
+            page.goto(f"{base_url}/index.html?seasonal=off", wait_until="load")
+            page.wait_for_function(
+                "() => window.IDGAFTerminal && window.IDGAFTerminal.pa.getState().armedForGesture === true"
+            )
+
+            # Non-activation keys do not disarm PA Ready.
+            for key in ("Tab", "Shift", "Escape", "Alt", "ArrowDown"):
+                page.keyboard.press(key)
+            page.wait_for_timeout(60)
+            assert (
+                page.evaluate(
+                    "() => window.IDGAFTerminal.pa.getState().armedForGesture"
+                )
+                is True
+            )
+
+            # Pointerdown drag-off on #sound and Play Next keeps PA Ready armed.
+            for sel in ("#sound", '[data-pa-action="play-next"]'):
+                page.evaluate(
+                    """(s) => {
+                        const el = document.querySelector(s);
+                        el.dispatchEvent(new PointerEvent('pointerdown', {
+                            bubbles: true,
+                            button: 0,
+                            pointerType: 'mouse'
+                        }));
+                    }""",
+                    sel,
+                )
+            page.wait_for_timeout(60)
+            assert (
+                page.evaluate(
+                    "() => window.IDGAFTerminal.pa.getState().armedForGesture"
+                )
+                is True
+            )
+
+            # Stray pointerdown on header h1 does not disarm PA Ready or trigger a probe,
+            # then click unlocks pa-01-welcome cleanly.
+            attempts_before_pd = page.evaluate(
+                "() => window.IDGAFTerminal.pa.getState().audioRequestsAttempted"
+            )
+            page.evaluate(
+                """() => {
+                    document.querySelector('header h1').dispatchEvent(
+                        new PointerEvent('pointerdown', {
+                            bubbles: true,
+                            button: 0,
+                            pointerType: 'mouse'
+                        })
+                    );
+                }"""
+            )
+            page.wait_for_timeout(60)
+            st_before_click = page.evaluate("() => window.IDGAFTerminal.pa.getState()")
+            assert st_before_click["armedForGesture"] is True
+            assert st_before_click["playCount"] == 0
+            assert st_before_click["audioRequestsAttempted"] == attempts_before_pd
+
+            page.click("header h1")
+            page.wait_for_function(
+                "() => window.IDGAFTerminal.pa.getState().playCount === 1",
+                timeout=4000,
+            )
+            st_after = page.evaluate("() => window.IDGAFTerminal.pa.getState()")
+            assert st_after["currentId"] == "pa-01-welcome"
+            assert st_after["armedForGesture"] is False
+            assert not errors, errors
+            ctx.close()
+        finally:
+            browser.close()
