@@ -511,6 +511,7 @@
     paController = paApi.mount(paRoot, {
       catalog: announcementsApi || undefined,
       autoStart: true,
+      gatePrompt: true,
       openingAnnouncementId: 'pa-01-welcome',
       getSelectedFlightId: function () {
         var f = getActiveDepartureFlight();

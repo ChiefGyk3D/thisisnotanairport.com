@@ -318,6 +318,7 @@ def build_harness_site(
     transcript_duration_ms: int = 350,
     auto_start: bool = False,
     opening_id: str | None = None,
+    gate_prompt: bool = False,
 ) -> Path:
     site = tmp_path / "site"
     site.mkdir(parents=True, exist_ok=True)
@@ -362,6 +363,7 @@ def build_harness_site(
 </html>
 """
     auto_start_js = "true" if auto_start else "false"
+    gate_prompt_js = "true" if gate_prompt else "false"
     opening_id_js = json.dumps(opening_id)
     harness_js = f"""(function () {{
   'use strict';
@@ -376,6 +378,7 @@ def build_harness_site(
   window.__pa = window.IDGAFPA.mount(document.getElementById('pa-mount'), {{
     catalog: window.IDGAFAnnouncements,
     autoStart: {auto_start_js},
+    gatePrompt: {gate_prompt_js},
     openingAnnouncementId: {opening_id_js},
     transcriptDurationMs: {transcript_duration_ms},
     isMuteTarget: function (target) {{
@@ -2449,6 +2452,863 @@ def test_arm_schedule_timer_clamps_delay_to_max_32bit_timeout(browser, tmp_path:
         assert result["state"]["nextDelayMs"] == 2147483647
         assert result["recordedDelays"] == [2147483647]
         assert page_errors == []
+        page.close()
+
+
+def test_gate_prompt_hidden_when_autoplay_succeeds(browser, tmp_path: Path):
+    """When autoplay succeeds with gatePrompt=true, the Gate Entry overlay is never shown."""
+    site = build_harness_site(
+        tmp_path / "gate_ok",
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        gate_prompt=True,
+        transcript_duration_ms=250,
+    )
+    with StrictCspServer(site) as server:
+        page = browser.new_page()
+        page_errors: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              HTMLMediaElement.prototype.play = function () {
+                var el = this;
+                el.dispatchEvent(new Event('playing'));
+                setTimeout(function () {
+                  el.dispatchEvent(new Event('ended'));
+                }, 20);
+                return Promise.resolve();
+              };
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page.wait_for_function("() => window.__pa.getState().playCount === 1")
+
+        overlay = page.locator("[data-pa-gate-overlay]")
+        assert overlay.count() == 1
+        assert overlay.is_hidden() is True
+        assert overlay.evaluate("el => el.hidden") is True
+        assert overlay.evaluate("el => el.classList.contains('is-visible')") is False
+        st = page.evaluate("window.__pa.getState()")
+        assert st["armedForGesture"] is False
+        assert st["currentId"] == "pa-01-welcome"
+        assert page.evaluate("Object.isFrozen(window.IDGAFPA)") is True
+        assert page.evaluate("Object.isFrozen(window.__pa)") is True
+        assert page.evaluate("Object.isFrozen(window.__pa.getState())") is True
+        assert page_errors == []
+        page.close()
+
+    # Default gatePrompt=false mounts no overlay node at all.
+    site_default = build_harness_site(
+        tmp_path / "gate_off",
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        gate_prompt=False,
+    )
+    with StrictCspServer(site_default) as server:
+        page = browser.new_page()
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        assert page.locator("[data-pa-gate-overlay]").count() == 0
+        page.close()
+
+
+def test_gate_prompt_enter_mute_backdrop_visibility_and_destroy(
+    browser, tmp_path: Path
+):
+    """Gate Entry overlay shows on autoplay block, handles Enter/Mute/page-click/visibility/destroy cleanly."""
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        gate_prompt=True,
+        transcript_duration_ms=250,
+    )
+    block_script = """
+        (function () {
+          window.__allowPlay = false;
+          window.__mockHidden = false;
+          Object.defineProperty(document, 'hidden', {
+            configurable: true,
+            get: function () { return window.__mockHidden; }
+          });
+          var origPlay = HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play = function () {
+            if (!window.__allowPlay) {
+              return Promise.reject(
+                new DOMException('Autoplay blocked', 'NotAllowedError')
+              );
+            }
+            return origPlay.apply(this, arguments);
+          };
+        })();
+    """
+    with StrictCspServer(site) as server:
+        # Case 1: Enter Terminal (Sound On) + responsive layout + visibilitychange.
+        page = browser.new_page(viewport={"width": 1280, "height": 800})
+        page_errors: list[str] = []
+        console_errors: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.on(
+            "console",
+            lambda msg: (
+                console_errors.append(msg.text) if msg.type == "error" else None
+            ),
+        )
+        page.add_init_script(block_script)
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+
+        overlay = page.locator("[data-pa-gate-overlay]")
+        assert overlay.is_visible() is True
+        assert overlay.evaluate("el => el.hidden") is False
+        assert overlay.evaluate("el => el.classList.contains('is-visible')") is True
+        assert overlay.get_attribute("role") == "region"
+        assert overlay.get_attribute("aria-label") == "Terminal audio checkpoint"
+        assert (
+            page.locator('[data-pa-gate-action="enter"]').text_content()
+            == "Enter Terminal (Sound On)"
+        )
+        assert (
+            page.locator('[data-pa-gate-action="mute"]').text_content()
+            == "Enter Silently (Mute PA)"
+        )
+        assert (
+            page.evaluate(
+                "() => getComputedStyle(document.querySelector('.pa-gate-backdrop')).pointerEvents"
+            )
+            == "none"
+        )
+
+        # Verify >=44px button targets and 0px horizontal overflow at 320, 390, 1280.
+        for width, height in ((320, 568), (390, 844), (1280, 800)):
+            page.set_viewport_size({"width": width, "height": height})
+            page.wait_for_timeout(30)
+            assert page.evaluate(
+                "document.documentElement.scrollWidth <= window.innerWidth"
+            ), f"Horizontal overflow with gate overlay at {width}x{height}"
+            boxes = page.evaluate(
+                """() => Array.from(document.querySelectorAll('.pa-gate-btn')).map(function (btn) {
+                  var r = btn.getBoundingClientRect();
+                  return { action: btn.getAttribute('data-pa-gate-action'), w: r.width, h: r.height };
+                })"""
+            )
+            assert len(boxes) == 2
+            for box in boxes:
+                assert box["h"] >= 44, f"Gate button under 44px height: {box}"
+                assert box["w"] >= 44, f"Gate button under 44px width: {box}"
+
+        # Tab hidden hides overlay; visible again while armed restores overlay.
+        page.evaluate(
+            """() => {
+              window.__mockHidden = true;
+              document.dispatchEvent(new Event('visibilitychange'));
+            }"""
+        )
+        assert overlay.is_hidden() is True
+        page.evaluate(
+            """() => {
+              window.__mockHidden = false;
+              document.dispatchEvent(new Event('visibilitychange'));
+            }"""
+        )
+        assert overlay.is_visible() is True
+
+        # Clicking Enter Terminal hides overlay immediately and plays pa-01-welcome once.
+        page.evaluate("() => { window.__allowPlay = true; }")
+        page.click('[data-pa-gate-action="enter"]')
+        assert overlay.is_hidden() is True
+        page.wait_for_function(
+            "() => window.__pa.getState().playCount === 1 && "
+            "window.__pa.getState().speaking === false",
+            timeout=5000,
+        )
+        st_enter = page.evaluate("window.__pa.getState()")
+        assert st_enter["currentId"] == "pa-01-welcome"
+        assert st_enter["playCount"] == 1
+        assert st_enter["armedForGesture"] is False
+        assert page.evaluate("window.__paPlayedIds") == ["pa-01-welcome"]
+        assert page_errors == []
+        assert console_errors == []
+        page.close()
+
+        # Case 2: Enter Silently (Mute PA) hides overlay and mutes with zero audio.
+        page2 = browser.new_page(viewport={"width": 1280, "height": 800})
+        errors2: list[str] = []
+        page2.on("pageerror", lambda err: errors2.append(str(err)))
+        page2.add_init_script(block_script)
+        page2.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page2.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+        assert page2.locator("[data-pa-gate-overlay]").is_visible() is True
+
+        page2.evaluate("() => { window.__allowPlay = true; }")
+        page2.click('[data-pa-gate-action="mute"]')
+        page2.wait_for_timeout(120)
+        assert page2.locator("[data-pa-gate-overlay]").is_hidden() is True
+        st_mute = page2.evaluate("window.__pa.getState()")
+        assert st_mute["enabled"] is False
+        assert st_mute["armedForGesture"] is False
+        assert st_mute["playCount"] == 0
+        assert page2.evaluate("window.__paPlayedIds") == []
+        assert errors2 == []
+        page2.close()
+
+        # Case 3: Clicking page heading outside card unlocks and hides overlay; destroy() removes node.
+        page3 = browser.new_page(viewport={"width": 1280, "height": 800})
+        errors3: list[str] = []
+        page3.on("pageerror", lambda err: errors3.append(str(err)))
+        page3.add_init_script(block_script)
+        page3.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page3.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+        assert page3.locator("[data-pa-gate-overlay]").is_visible() is True
+
+        page3.evaluate("() => { window.__allowPlay = true; }")
+        page3.click(".bar h2")
+        page3.wait_for_function(
+            "() => window.__pa.getState().playCount === 1", timeout=4000
+        )
+        assert page3.locator("[data-pa-gate-overlay]").is_hidden() is True
+        assert page3.evaluate("window.__pa.getState().currentId") == "pa-01-welcome"
+
+        page3.evaluate("() => { window.__pa.destroy(); }")
+        assert page3.locator("[data-pa-gate-overlay]").count() == 0
+        assert errors3 == []
+        page3.close()
+
+
+def test_file_chime_mid_error_then_suspended_webaudio_and_watchdog_clamp(
+    browser, tmp_path: Path
+):
+    """Hardening regressions: mid-chime error + suspended WebAudio never duplicates played; watchdog clamps."""
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        transcript_duration_ms=200,
+    )
+    with StrictCspServer(site) as server:
+        page = browser.new_page()
+        page_errors: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              window.__recordedTimeouts = [];
+              var origSetTimeout = window.setTimeout;
+              window.setTimeout = function (fn, delay) {
+                window.__recordedTimeouts.push(delay);
+                return origSetTimeout.apply(window, arguments);
+              };
+
+              function SuspendedAudioContext() {
+                this.state = 'suspended';
+                this.currentTime = 0;
+                this.destination = {};
+              }
+              SuspendedAudioContext.prototype.resume = function () {
+                return Promise.reject(
+                  new DOMException('AudioContext blocked', 'NotAllowedError')
+                );
+              };
+              SuspendedAudioContext.prototype.close = function () {
+                this.state = 'closed';
+                return Promise.resolve();
+              };
+              window.AudioContext = SuspendedAudioContext;
+              window.webkitAudioContext = SuspendedAudioContext;
+
+              var chimePlayCount = 0;
+              var origPlay = HTMLMediaElement.prototype.play;
+              HTMLMediaElement.prototype.play = function () {
+                var el = this;
+                var src = el.getAttribute('src') || el.src || '';
+                if (src.indexOf('chime.wav') !== -1 && chimePlayCount === 0) {
+                  chimePlayCount += 1;
+                  Object.defineProperty(el, 'duration', {
+                    configurable: true,
+                    get: function () { return 1e9; }
+                  });
+                  el.dispatchEvent(new Event('loadedmetadata'));
+                  return Promise.resolve().then(function () {
+                    origSetTimeout(function () {
+                      el.dispatchEvent(new Event('error'));
+                    }, 20);
+                  });
+                }
+                return origPlay.apply(this, arguments);
+              };
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page.wait_for_function(
+            "() => window.__pa.getState().speaking === false && "
+            "window.__pa.getState().timerActive === true",
+            timeout=5000,
+        )
+
+        st = page.evaluate("window.__pa.getState()")
+        assert st["armedForGesture"] is False
+        assert st["playCount"] == 1
+        assert st["currentId"] == "pa-01-welcome"
+        assert page.evaluate("window.__paPlayedIds") == ["pa-01-welcome"]
+
+        timeouts = page.evaluate("window.__recordedTimeouts")
+        assert 2147483647 in timeouts, f"Expected clamped watchdog timeout: {timeouts}"
+        assert all(
+            (not isinstance(t, (int, float))) or t <= 2147483647 for t in timeouts
+        ), f"Unclamped timeout found: {timeouts}"
+        assert page_errors == []
+        page.close()
+
+
+def test_gate_prompt_mobile_touch_no_ghost_click_through(browser, tmp_path: Path):
+    """Mobile touch on .pa-gate-card background, Enter, and Mute absorbs trailing click with zero ghost click-through."""
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        gate_prompt=True,
+        transcript_duration_ms=250,
+    )
+    # Add CSP-safe underlay button CSS into the temporary harness stylesheet.
+    with (site / "pa.css").open("a", encoding="utf-8") as css_file:
+        css_file.write(
+            "\n.test-under-card { position: fixed; inset: 0; z-index: 10; "
+            "width: 100vw; height: 100vh; opacity: 0; border: 0; padding: 0; }\n"
+        )
+
+    block_script = """
+        (function () {
+          window.__allowPlay = false;
+          var origPlay = HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play = function () {
+            if (!window.__allowPlay) {
+              return Promise.reject(
+                new DOMException('Autoplay blocked', 'NotAllowedError')
+              );
+            }
+            return origPlay.apply(this, arguments);
+          };
+        })();
+    """
+    install_underlay_js = """() => {
+      window.__underCardClicks = 0;
+      var btn = document.createElement('button');
+      btn.id = 'under-card-target';
+      btn.type = 'button';
+      btn.className = 'test-under-card';
+      btn.textContent = 'Underlying Board Row';
+      btn.addEventListener('click', function () {
+        window.__underCardClicks += 1;
+      });
+      document.querySelector('main').appendChild(btn);
+    }"""
+
+    def _run_touch_sequence(page, selector: str) -> dict:
+        return page.evaluate(
+            """(sel) => {
+              var target = document.querySelector(sel);
+              var rect = target.getBoundingClientRect();
+              var x = rect.left + rect.width / 2;
+              var y = rect.top + rect.height / 2;
+              var touchInit = {
+                identifier: 1,
+                target: target,
+                clientX: x,
+                clientY: y,
+                pageX: x,
+                pageY: y
+              };
+              var touch = typeof Touch === 'function'
+                ? new Touch(touchInit)
+                : touchInit;
+              var ts = new Event('touchstart', { bubbles: true, cancelable: true });
+              Object.defineProperty(ts, 'touches', { value: [touch] });
+              Object.defineProperty(ts, 'changedTouches', { value: [touch] });
+              target.dispatchEvent(ts);
+
+              var te = new Event('touchend', { bubbles: true, cancelable: true });
+              Object.defineProperty(te, 'touches', { value: [] });
+              Object.defineProperty(te, 'changedTouches', { value: [touch] });
+              target.dispatchEvent(te);
+
+              var overlay = document.querySelector('[data-pa-gate-overlay]');
+              var hiddenAfterTouchend = overlay ? overlay.hidden : true;
+              var playCountAfterTouchend = window.__pa.getState().playCount;
+              var hitAfterTouchend = document.elementFromPoint(x, y);
+              var hitIdAfterTouchend = hitAfterTouchend ? hitAfterTouchend.id : '';
+              var hitInsideCardAfterTouchend = Boolean(
+                hitAfterTouchend &&
+                document.querySelector('.pa-gate-card') &&
+                document.querySelector('.pa-gate-card').contains(hitAfterTouchend)
+              );
+
+              window.__allowPlay = true;
+              if (hitAfterTouchend) {
+                hitAfterTouchend.dispatchEvent(
+                  new MouseEvent('click', {
+                    bubbles: true,
+                    cancelable: true,
+                    button: 0,
+                    clientX: x,
+                    clientY: y
+                  })
+                );
+              }
+              return {
+                hiddenAfterTouchend: hiddenAfterTouchend,
+                playCountAfterTouchend: playCountAfterTouchend,
+                hitIdAfterTouchend: hitIdAfterTouchend,
+                hitInsideCardAfterTouchend: hitInsideCardAfterTouchend,
+                underCardClicks: window.__underCardClicks
+              };
+            }""",
+            selector,
+        )
+
+    with StrictCspServer(site) as server:
+        # 1. Tap on .pa-gate-card background (.pa-gate-heading): zero ghost click-through, single unlock.
+        ctx1 = browser.new_context(
+            viewport={"width": 390, "height": 844}, has_touch=True
+        )
+        ctx1.add_init_script(block_script)
+        p1 = ctx1.new_page()
+        errors1: list[str] = []
+        p1.on("pageerror", lambda err: errors1.append(str(err)))
+        p1.goto(f"{server.url}/index.html", wait_until="networkidle")
+        p1.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+        p1.evaluate(install_underlay_js)
+
+        res_card = _run_touch_sequence(p1, ".pa-gate-heading")
+        assert res_card["hiddenAfterTouchend"] is False
+        assert res_card["playCountAfterTouchend"] == 0
+        assert res_card["hitInsideCardAfterTouchend"] is True
+        assert res_card["hitIdAfterTouchend"] != "under-card-target"
+        assert res_card["underCardClicks"] == 0
+
+        p1.wait_for_function(
+            "() => window.__pa.getState().playCount === 1", timeout=4000
+        )
+        assert p1.locator("[data-pa-gate-overlay]").is_hidden() is True
+        st1 = p1.evaluate("window.__pa.getState()")
+        assert st1["playCount"] == 1
+        assert st1["currentId"] == "pa-01-welcome"
+        assert p1.evaluate("window.__underCardClicks") == 0
+        assert errors1 == []
+        ctx1.close()
+
+        # 2. Tap on gateEnterBtn: zero ghost click-through, single unlock.
+        ctx2 = browser.new_context(
+            viewport={"width": 390, "height": 844}, has_touch=True
+        )
+        ctx2.add_init_script(block_script)
+        p2 = ctx2.new_page()
+        errors2: list[str] = []
+        p2.on("pageerror", lambda err: errors2.append(str(err)))
+        p2.goto(f"{server.url}/index.html", wait_until="networkidle")
+        p2.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+        p2.evaluate(install_underlay_js)
+
+        res_enter = _run_touch_sequence(p2, '[data-pa-gate-action="enter"]')
+        assert res_enter["hiddenAfterTouchend"] is False
+        assert res_enter["playCountAfterTouchend"] == 0
+        assert res_enter["hitInsideCardAfterTouchend"] is True
+        assert res_enter["underCardClicks"] == 0
+
+        p2.wait_for_function(
+            "() => window.__pa.getState().playCount === 1", timeout=4000
+        )
+        assert p2.locator("[data-pa-gate-overlay]").is_hidden() is True
+        assert p2.evaluate("window.__pa.getState().playCount") == 1
+        assert p2.evaluate("window.__pa.getState().currentId") == "pa-01-welcome"
+        assert p2.evaluate("window.__underCardClicks") == 0
+        assert errors2 == []
+        ctx2.close()
+
+        # 3. Tap on gateMuteBtn: zero ghost click-through, muted with zero playback.
+        ctx3 = browser.new_context(
+            viewport={"width": 390, "height": 844}, has_touch=True
+        )
+        ctx3.add_init_script(block_script)
+        p3 = ctx3.new_page()
+        errors3: list[str] = []
+        p3.on("pageerror", lambda err: errors3.append(str(err)))
+        p3.goto(f"{server.url}/index.html", wait_until="networkidle")
+        p3.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+        p3.evaluate(install_underlay_js)
+
+        res_mute = _run_touch_sequence(p3, '[data-pa-gate-action="mute"]')
+        assert res_mute["hiddenAfterTouchend"] is False
+        assert res_mute["playCountAfterTouchend"] == 0
+        assert res_mute["hitInsideCardAfterTouchend"] is True
+        assert res_mute["underCardClicks"] == 0
+
+        p3.wait_for_timeout(120)
+        assert p3.locator("[data-pa-gate-overlay]").is_hidden() is True
+        st3 = p3.evaluate("window.__pa.getState()")
+        assert st3["enabled"] is False
+        assert st3["armedForGesture"] is False
+        assert st3["playCount"] == 0
+        assert p3.evaluate("window.__underCardClicks") == 0
+        assert errors3 == []
+        ctx3.close()
+
+
+def test_gate_prompt_keyboard_activation_relocates_focus(browser, tmp_path: Path):
+    """Keyboard Enter and Space on gateEnterBtn and gateMuteBtn trigger once and hand focus to toggleBtn."""
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        gate_prompt=True,
+        transcript_duration_ms=250,
+    )
+    block_script = """
+        (function () {
+          window.__allowPlay = false;
+          var origPlay = HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play = function () {
+            if (!window.__allowPlay) {
+              return Promise.reject(
+                new DOMException('Autoplay blocked', 'NotAllowedError')
+              );
+            }
+            return origPlay.apply(this, arguments);
+          };
+        })();
+    """
+    with StrictCspServer(site) as server:
+        for action, key, expect_enabled, expect_plays in (
+            ("enter", "Enter", True, 1),
+            ("enter", "Space", True, 1),
+            ("mute", "Enter", False, 0),
+            ("mute", "Space", False, 0),
+        ):
+            page = browser.new_page(viewport={"width": 1280, "height": 800})
+            errors: list[str] = []
+            page.on("pageerror", lambda err, bucket=errors: bucket.append(str(err)))
+            page.add_init_script(block_script)
+            page.goto(f"{server.url}/index.html", wait_until="networkidle")
+            page.wait_for_function(
+                "() => window.__pa.getState().armedForGesture === true"
+            )
+
+            btn_sel = f'[data-pa-gate-action="{action}"]'
+            page.focus(btn_sel)
+            assert (
+                page.evaluate(
+                    "(s) => document.activeElement === document.querySelector(s)",
+                    btn_sel,
+                )
+                is True
+            )
+
+            page.evaluate("() => { window.__allowPlay = true; }")
+            page.keyboard.press(key)
+            if expect_plays == 1:
+                page.wait_for_function(
+                    "() => window.__pa.getState().playCount === 1", timeout=4000
+                )
+            else:
+                page.wait_for_timeout(120)
+
+            assert page.locator("[data-pa-gate-overlay]").is_hidden() is True
+            st = page.evaluate("window.__pa.getState()")
+            assert st["enabled"] is expect_enabled
+            assert st["playCount"] == expect_plays
+            active_info = page.evaluate(
+                """() => ({
+                  tag: document.activeElement ? document.activeElement.tagName : null,
+                  action: document.activeElement
+                    ? document.activeElement.getAttribute('data-pa-action')
+                    : null
+                })"""
+            )
+            assert active_info["tag"] != "BODY", (
+                f"Focus dropped to BODY after {key} on {action}: {active_info}"
+            )
+            assert active_info["action"] == "toggle", (
+                f"Expected focus on toggleBtn after {key} on {action}: {active_info}"
+            )
+            assert errors == []
+            page.close()
+
+
+def test_gate_prompt_enter_when_audio_unavailable_and_double_mount(
+    browser, tmp_path: Path
+):
+    """Clicking gateEnterBtn with NotSupportedError hides overlay cleanly; double mount keeps 1 overlay."""
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=False,
+        write_voice_wavs=set(),
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        gate_prompt=True,
+        transcript_duration_ms=250,
+    )
+    with StrictCspServer(site) as server:
+        # Part 1: Autoplay blocked on load, then audio genuinely unavailable on gateEnterBtn click.
+        page = browser.new_page()
+        errors: list[str] = []
+        page.on("pageerror", lambda err: errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              window.__failMode = 'blocked';
+              window.AudioContext = undefined;
+              window.webkitAudioContext = undefined;
+              HTMLMediaElement.prototype.play = function () {
+                if (window.__failMode === 'blocked') {
+                  return Promise.reject(
+                    new DOMException('Autoplay blocked', 'NotAllowedError')
+                  );
+                }
+                return Promise.reject(
+                  new DOMException('Media not supported', 'NotSupportedError')
+                );
+              };
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+        assert page.locator("[data-pa-gate-overlay]").is_visible() is True
+
+        page.evaluate("() => { window.__failMode = 'unsupported'; }")
+        page.click('[data-pa-gate-action="enter"]')
+        assert page.locator("[data-pa-gate-overlay]").is_hidden() is True
+
+        page.wait_for_function(
+            "() => window.__pa.getState().phase === 'transcript'", timeout=4000
+        )
+        st = page.evaluate("window.__pa.getState()")
+        assert st["armedForGesture"] is False
+        assert st["audioMode"] == "unavailable"
+        assert st["currentId"] == "pa-01-welcome"
+        assert st["playCount"] == 1
+        assert (
+            "Welcome Announcement" in page.locator("[data-pa-transcript]").inner_text()
+        )
+        assert errors == []
+
+        # Part 2: Double mount() on same container with gatePrompt=true leaves exactly 1 overlay in body.
+        overlay_count = page.evaluate(
+            """() => {
+              var container = document.getElementById('pa-mount');
+              window.__pa2 = window.IDGAFPA.mount(container, {
+                catalog: window.IDGAFAnnouncements,
+                autoStart: false,
+                gatePrompt: true,
+                transcriptDurationMs: 250
+              });
+              window.__pa3 = window.IDGAFPA.mount(container, {
+                catalog: window.IDGAFAnnouncements,
+                autoStart: false,
+                gatePrompt: true,
+                transcriptDurationMs: 250
+              });
+              return document.body.querySelectorAll('[data-pa-gate-overlay]').length;
+            }"""
+        )
+        assert overlay_count == 1
+        page.evaluate("() => { window.__pa3.destroy(); }")
+        assert page.locator("[data-pa-gate-overlay]").count() == 0
+        assert errors == []
+        page.close()
+
+
+def test_oversized_chime_duration_and_multi_source_chime_guard(browser, tmp_path: Path):
+    """Oversized chime.durationMs (1e12 / Infinity) and transcriptDurationMs clamp to MAX_TIMEOUT_MS; multi-source chime after playedConfirmed never rolls back."""
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=False,
+        opening_id="pa-01-welcome",
+        gate_prompt=True,
+        transcript_duration_ms=200,
+    )
+    with StrictCspServer(site) as server:
+        page = browser.new_page()
+        errors: list[str] = []
+        page.on("pageerror", lambda err: errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              window.__recordedDelays = [];
+              var origSetTimeout = window.setTimeout;
+              window.setTimeout = function (fn, delay) {
+                window.__recordedDelays.push(delay);
+                return origSetTimeout.apply(window, arguments);
+              };
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+
+        # 1. chime.durationMs = 1e12 clamps chimeWatchdogMs cleanly to MAX_TIMEOUT_MS (2147483647).
+        res_huge = page.evaluate(
+            """() => {
+              window.__recordedDelays = [];
+              var hugeCatalog = {
+                playback: window.IDGAFAnnouncements.playback,
+                chime: {
+                  id: 'pa-chime',
+                  durationMs: 1e12,
+                  postPauseMs: 50,
+                  available: true,
+                  sources: [{ type: 'audio/wav', src: 'audio/chime.wav' }]
+                },
+                items: window.IDGAFAnnouncements.items
+              };
+              var inst = window.IDGAFPA.mount(document.getElementById('pa-mount'), {
+                catalog: hugeCatalog,
+                autoStart: false,
+                transcriptDurationMs: 1e12
+              });
+              var origPlay = HTMLMediaElement.prototype.play;
+              HTMLMediaElement.prototype.play = function () {
+                return new Promise(function () {});
+              };
+              inst.playNow({ announcementId: 'pa-01-welcome' });
+              var delays = window.__recordedDelays.slice();
+              inst.destroy();
+              HTMLMediaElement.prototype.play = origPlay;
+              return delays;
+            }"""
+        )
+        assert 2147483647 in res_huge, f"Expected 2147483647 clamp for 1e12: {res_huge}"
+        assert all(
+            isinstance(d, (int, float)) and math.isfinite(d) and 0 <= d <= 2147483647
+            for d in res_huge
+        ), f"Out-of-bounds timeout for 1e12: {res_huge}"
+
+        # 2. chime.durationMs = Infinity falls back cleanly to finite watchdog (5000ms), never Infinity/NaN.
+        res_inf = page.evaluate(
+            """() => {
+              window.__recordedDelays = [];
+              var infCatalog = {
+                playback: window.IDGAFAnnouncements.playback,
+                chime: {
+                  id: 'pa-chime',
+                  durationMs: Infinity,
+                  postPauseMs: NaN,
+                  available: true,
+                  sources: [{ type: 'audio/wav', src: 'audio/chime.wav' }]
+                },
+                items: window.IDGAFAnnouncements.items
+              };
+              var inst = window.IDGAFPA.mount(document.getElementById('pa-mount'), {
+                catalog: infCatalog,
+                autoStart: false,
+                transcriptDurationMs: Infinity
+              });
+              var origPlay = HTMLMediaElement.prototype.play;
+              HTMLMediaElement.prototype.play = function () {
+                return new Promise(function () {});
+              };
+              inst.playNow({ announcementId: 'pa-01-welcome' });
+              var delays = window.__recordedDelays.slice();
+              inst.destroy();
+              HTMLMediaElement.prototype.play = origPlay;
+              return delays;
+            }"""
+        )
+        assert 5000 in res_inf, (
+            f"Expected finite 5000ms fallback for Infinity: {res_inf}"
+        )
+        assert all(
+            isinstance(d, (int, float)) and math.isfinite(d) and 0 <= d <= 2147483647
+            for d in res_inf
+        ), f"Out-of-bounds timeout for Infinity: {res_inf}"
+
+        # 3. Multi-source chime: source 0 confirms playback then errors, source 1 throws NotAllowedError.
+        # Must NOT roll back or duplicate onAnnouncementPlayed.
+        page.evaluate(
+            """() => {
+              window.__multiPlayed = [];
+              var multiCatalog = {
+                playback: window.IDGAFAnnouncements.playback,
+                chime: {
+                  id: 'pa-chime',
+                  durationMs: 140,
+                  postPauseMs: 50,
+                  available: true,
+                  sources: [
+                    { type: 'audio/wav', src: 'audio/chime-a.wav' },
+                    { type: 'audio/wav', src: 'audio/chime-b.wav' }
+                  ]
+                },
+                items: window.IDGAFAnnouncements.items
+              };
+              window.AudioContext = undefined;
+              window.webkitAudioContext = undefined;
+              var origPlay = HTMLMediaElement.prototype.play;
+              HTMLMediaElement.prototype.play = function () {
+                var el = this;
+                var src = el.getAttribute('src') || el.src || '';
+                if (src.indexOf('chime-a.wav') !== -1) {
+                  el.dispatchEvent(new Event('playing'));
+                  return Promise.resolve().then(function () {
+                    setTimeout(function () {
+                      el.dispatchEvent(new Event('error'));
+                    }, 15);
+                  });
+                }
+                if (src.indexOf('chime-b.wav') !== -1) {
+                  return Promise.reject(
+                    new DOMException('Autoplay blocked on secondary source', 'NotAllowedError')
+                  );
+                }
+                return origPlay.apply(this, arguments);
+              };
+              window.__multiPa = window.IDGAFPA.mount(
+                document.getElementById('pa-mount'),
+                {
+                  catalog: multiCatalog,
+                  autoStart: true,
+                  openingAnnouncementId: 'pa-01-welcome',
+                  gatePrompt: true,
+                  transcriptDurationMs: 120,
+                  onAnnouncementPlayed: function (item) {
+                    window.__multiPlayed.push(item ? item.id : null);
+                  }
+                }
+              );
+            }"""
+        )
+        page.wait_for_function(
+            "() => window.__multiPa.getState().speaking === false && "
+            "window.__multiPa.getState().timerActive === true",
+            timeout=5000,
+        )
+        st_multi = page.evaluate("window.__multiPa.getState()")
+        assert st_multi["armedForGesture"] is False
+        assert st_multi["playCount"] == 1
+        assert st_multi["currentId"] == "pa-01-welcome"
+        assert page.evaluate("window.__multiPlayed") == ["pa-01-welcome"]
+        assert page.locator("[data-pa-gate-overlay]").is_hidden() is True
+        page.evaluate("() => { window.__multiPa.destroy(); }")
+        assert errors == []
         page.close()
 
 

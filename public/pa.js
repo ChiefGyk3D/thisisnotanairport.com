@@ -191,13 +191,19 @@
   }
 
   function getChimePauseMs(catalog) {
-    if (catalog && catalog.chime && typeof catalog.chime.postPauseMs === 'number') {
+    if (
+      catalog &&
+      catalog.chime &&
+      typeof catalog.chime.postPauseMs === 'number' &&
+      isFinite(catalog.chime.postPauseMs)
+    ) {
       return Math.max(0, Math.min(2000, Math.round(catalog.chime.postPauseMs)));
     }
     if (
       catalog &&
       catalog.playback &&
-      typeof catalog.playback.chimePauseMs === 'number'
+      typeof catalog.playback.chimePauseMs === 'number' &&
+      isFinite(catalog.playback.chimePauseMs)
     ) {
       return Math.max(0, Math.min(2000, Math.round(catalog.playback.chimePauseMs)));
     }
@@ -205,8 +211,12 @@
   }
 
   function computeTranscriptDurationMs(transcript, overrideMs) {
-    if (typeof overrideMs === 'number' && overrideMs >= 0) {
-      return Math.round(overrideMs);
+    if (
+      typeof overrideMs === 'number' &&
+      isFinite(overrideMs) &&
+      overrideMs >= 0
+    ) {
+      return Math.min(Math.round(overrideMs), MAX_TIMEOUT_MS);
     }
     if (typeof transcript !== 'string' || !transcript.trim()) {
       return 3000;
@@ -330,6 +340,7 @@
     var opts = options || {};
     var catalog = opts.catalog || root.IDGAFAnnouncements || { items: [] };
     var autoStart = Boolean(opts.autoStart);
+    var gatePrompt = Boolean(opts.gatePrompt);
     var openingAnnouncementId =
       typeof opts.openingAnnouncementId === 'string' &&
       opts.openingAnnouncementId.trim()
@@ -465,6 +476,60 @@
     rootEl.append(headerEl, transcriptWrapEl);
     containerEl.append(rootEl);
 
+    var gateOverlayEl = null;
+    var gateCardEl = null;
+    var gateEnterBtn = null;
+    var gateMuteBtn = null;
+    if (gatePrompt && document.body) {
+      gateOverlayEl = createEl('div', 'pa-gate-overlay');
+      gateOverlayEl.setAttribute('role', 'region');
+      gateOverlayEl.setAttribute('aria-label', 'Terminal audio checkpoint');
+      gateOverlayEl.setAttribute('data-pa-gate-overlay', '');
+      gateOverlayEl.hidden = true;
+
+      var gateBackdropEl = createEl('div', 'pa-gate-backdrop');
+      gateBackdropEl.setAttribute('aria-hidden', 'true');
+
+      gateCardEl = createEl('div', 'pa-gate-card');
+      var gateKickerEl = createEl(
+        'p',
+        'pa-gate-kicker',
+        '/// CHIEFGYK3D INTERNATIONAL / GATE F69'
+      );
+      var gateHeadingEl = createEl(
+        'h2',
+        'pa-gate-heading',
+        'TERMINAL PA READY'
+      );
+      var gateCopyEl = createEl(
+        'p',
+        'pa-gate-copy',
+        'Your browser muted the gate announcements. Click anywhere or enter the terminal below to turn on Gate PA.'
+      );
+      var gateActionsEl = createEl('div', 'pa-gate-actions');
+
+      gateEnterBtn = createEl(
+        'button',
+        'pa-gate-btn pa-gate-btn-enter',
+        'Enter Terminal (Sound On)'
+      );
+      gateEnterBtn.type = 'button';
+      gateEnterBtn.setAttribute('data-pa-gate-action', 'enter');
+
+      gateMuteBtn = createEl(
+        'button',
+        'pa-gate-btn pa-gate-btn-mute',
+        'Enter Silently (Mute PA)'
+      );
+      gateMuteBtn.type = 'button';
+      gateMuteBtn.setAttribute('data-pa-gate-action', 'mute');
+
+      gateActionsEl.append(gateEnterBtn, gateMuteBtn);
+      gateCardEl.append(gateKickerEl, gateHeadingEl, gateCopyEl, gateActionsEl);
+      gateOverlayEl.append(gateBackdropEl, gateCardEl);
+      document.body.append(gateOverlayEl);
+    }
+
     function notifyEnabled() {
       if (onEnabledChange) {
         try {
@@ -485,7 +550,10 @@
           isInsideNode(stopBtn, target) ||
           (isMuteTarget && isMuteTarget(target)) ||
           isInsideNode(playNextBtn, target) ||
-          isInsideNode(playFlightBtn, target)
+          isInsideNode(playFlightBtn, target) ||
+          isInsideNode(gateCardEl, target) ||
+          isInsideNode(gateEnterBtn, target) ||
+          isInsideNode(gateMuteBtn, target)
       );
     }
 
@@ -794,6 +862,30 @@
         modeNoteEl.textContent = 'Audio loads on demand';
         transcriptEl.textContent = IDLE_TRANSCRIPT;
       }
+
+      if (gateOverlayEl) {
+        var showGateOverlay = Boolean(
+          !state.destroyed &&
+            state.enabled &&
+            state.armedForGesture &&
+            !state.speaking &&
+            !document.hidden
+        );
+        if (
+          !showGateOverlay &&
+          !gateOverlayEl.hidden &&
+          document.activeElement &&
+          isInsideNode(gateOverlayEl, document.activeElement)
+        ) {
+          try {
+            toggleBtn.focus();
+          } catch (_err) {
+            // Ignore focus handoff errors.
+          }
+        }
+        gateOverlayEl.hidden = !showGateOverlay;
+        gateOverlayEl.classList.toggle('is-visible', showGateOverlay);
+      }
     }
 
     function armScheduleTimer() {
@@ -868,6 +960,11 @@
       activeAudio = el;
       state.audioRequestsAttempted += 1;
 
+      var boundedWatchdogMs =
+        typeof watchdogMs === 'number' && isFinite(watchdogMs) && watchdogMs > 0
+          ? Math.min(Math.round(watchdogMs), MAX_TIMEOUT_MS)
+          : 0;
+
       var settled = false;
       var playStartedNotified = false;
       function notifyStarted() {
@@ -900,7 +997,7 @@
           settled ||
           myToken !== playbackToken ||
           state.destroyed ||
-          !(watchdogMs > 0)
+          !(boundedWatchdogMs > 0)
         ) {
           return;
         }
@@ -909,9 +1006,9 @@
           isFinite(el.duration) &&
           el.duration > 0
         ) {
-          var extendedMs = Math.max(
-            watchdogMs,
-            Math.round(el.duration * 1000) + 2500
+          var extendedMs = Math.min(
+            Math.max(boundedWatchdogMs, Math.round(el.duration * 1000) + 2500),
+            MAX_TIMEOUT_MS
           );
           if (watchdogTimer !== null) {
             clearTimeout(watchdogTimer);
@@ -956,8 +1053,9 @@
           return;
         }
         if (onAutoplayBlocked && isAutoplayBlockedError(err)) {
-          onAutoplayBlocked(err);
-          return;
+          if (onAutoplayBlocked(err) !== false) {
+            return;
+          }
         }
         onFailure();
       }
@@ -969,8 +1067,8 @@
       el.addEventListener('playing', handlePlaying);
       el.src = src;
 
-      if (watchdogMs > 0) {
-        watchdogTimer = setTimeout(handleError, watchdogMs);
+      if (boundedWatchdogMs > 0) {
+        watchdogTimer = setTimeout(handleError, boundedWatchdogMs);
       }
 
       try {
@@ -1206,11 +1304,29 @@
       state.phase = 'chime';
       render();
 
+      var playedConfirmed = false;
+      function handlePlayStarted() {
+        playedConfirmed = true;
+        if (onPlayStarted) {
+          onPlayStarted();
+        }
+      }
+
+      var onGuardedAutoplayBlocked = onAutoplayBlocked
+        ? function (err) {
+            if (playedConfirmed) {
+              return false;
+            }
+            onAutoplayBlocked(err);
+            return true;
+          }
+        : null;
+
       function afterChime(chimeMode) {
         if (myToken !== playbackToken || state.destroyed) {
           return;
         }
-        if (onAutoplayBlocked && chimeMode === 'blocked') {
+        if (onAutoplayBlocked && chimeMode === 'blocked' && !playedConfirmed) {
           onAutoplayBlocked();
           return;
         }
@@ -1234,15 +1350,26 @@
             item,
             myToken,
             chimeMode,
-            chimeMode === 'unavailable' ? onAutoplayBlocked : null,
-            onPlayStarted
+            chimeMode === 'unavailable' && !playedConfirmed
+              ? onGuardedAutoplayBlocked
+              : null,
+            handlePlayStarted
           );
         }, pauseMs);
       }
 
       var chime = catalog && catalog.chime;
       if (chime && chime.available === true && Array.isArray(chime.sources)) {
-        var chimeWatchdogMs = Math.max(5000, (chime.durationMs || 1200) + 2500);
+        var chimeDurationMs =
+          typeof chime.durationMs === 'number' &&
+          isFinite(chime.durationMs) &&
+          chime.durationMs > 0
+            ? chime.durationMs
+            : 1200;
+        var chimeWatchdogMs = Math.min(
+          Math.max(5000, Math.round(chimeDurationMs + 2500)),
+          MAX_TIMEOUT_MS
+        );
         playSourceList(
           chime.sources,
           myToken,
@@ -1251,14 +1378,14 @@
             afterChime('file');
           },
           function () {
-            playWebAudioChime(myToken, isAutoAttempt, onPlayStarted, afterChime);
+            playWebAudioChime(myToken, isAutoAttempt, handlePlayStarted, afterChime);
           },
-          onAutoplayBlocked,
-          onPlayStarted
+          onGuardedAutoplayBlocked,
+          handlePlayStarted
         );
         return;
       }
-      playWebAudioChime(myToken, isAutoAttempt, onPlayStarted, afterChime);
+      playWebAudioChime(myToken, isAutoAttempt, handlePlayStarted, afterChime);
     }
 
     function runTranscriptHold(item, myToken, modeLabel, onPlayStarted) {
@@ -1726,6 +1853,15 @@
         }
         audioContext = null;
       }
+      if (gateOverlayEl) {
+        if (gateOverlayEl.parentNode) {
+          gateOverlayEl.parentNode.removeChild(gateOverlayEl);
+        }
+        gateOverlayEl = null;
+        gateCardEl = null;
+        gateEnterBtn = null;
+        gateMuteBtn = null;
+      }
       containerEl.replaceChildren();
       if (mountedInstances && mountedInstances.get(containerEl) === instance) {
         mountedInstances.delete(containerEl);
@@ -1746,6 +1882,39 @@
     stopBtn.addEventListener('click', function () {
       stop();
     });
+    if (gateCardEl) {
+      gateCardEl.addEventListener('click', function (event) {
+        if (
+          state.destroyed ||
+          !state.armedForGesture ||
+          !state.enabled ||
+          isInsideNode(gateEnterBtn, event.target) ||
+          isInsideNode(gateMuteBtn, event.target)
+        ) {
+          return;
+        }
+        state.armedForGesture = false;
+        disarmFirstGestureUnlock();
+        render();
+        playNow();
+      });
+    }
+    if (gateEnterBtn) {
+      gateEnterBtn.addEventListener('click', function () {
+        if (state.destroyed) {
+          return;
+        }
+        state.armedForGesture = false;
+        disarmFirstGestureUnlock();
+        render();
+        playNow();
+      });
+    }
+    if (gateMuteBtn) {
+      gateMuteBtn.addEventListener('click', function () {
+        stop();
+      });
+    }
     document.addEventListener('visibilitychange', handleVisibilityChange);
     if (
       typeof window !== 'undefined' &&
