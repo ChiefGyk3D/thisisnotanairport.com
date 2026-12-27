@@ -8,22 +8,75 @@
   var DEFAULT_MAX_SECONDS = 90;
   var DEFAULT_RARE_CHANCE = 0.05;
   var DEFAULT_CHIME_PAUSE_MS = 250;
+  var MAX_TIMEOUT_MS = 2147483647;
   var CHIME_NOTES_HZ = [392.0, 493.88, 587.33, 783.99];
   var IDLE_TRANSCRIPT =
     'PA is silent. Turn on Gate PA or press Play Next for terminal announcements.';
   var ARMED_TRANSCRIPT =
     'PA READY: Click or tap anywhere to start terminal audio.';
 
+  var IGNORED_GESTURE_KEYS = Object.create(null);
+  [
+    'Shift',
+    'Control',
+    'Alt',
+    'Meta',
+    'CapsLock',
+    'NumLock',
+    'ScrollLock',
+    'AltGraph',
+    'Tab',
+    'Escape',
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    'PageUp',
+    'PageDown',
+    'Home',
+    'End',
+    'Dead',
+    'Unidentified'
+  ].forEach(function (k) {
+    IGNORED_GESTURE_KEYS[k] = true;
+  });
+
+  function isIgnoredGestureKey(event) {
+    if (!event) {
+      return true;
+    }
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
+      return true;
+    }
+    var key = typeof event.key === 'string' ? event.key : '';
+    if (!key) {
+      return false;
+    }
+    if (IGNORED_GESTURE_KEYS[key]) {
+      return true;
+    }
+    if (/^F([1-9]|1[0-9]|2[0-4])$/.test(key)) {
+      return true;
+    }
+    if (/^(AudioVolume|Media)/.test(key)) {
+      return true;
+    }
+    return false;
+  }
+
   function isAutoplayBlockedError(err) {
     if (!err) {
       return false;
     }
     var name = typeof err.name === 'string' ? err.name : '';
+    if (name === 'NotSupportedError' || name === 'AbortError') {
+      return false;
+    }
     if (name === 'NotAllowedError') {
       return true;
     }
     var msg = typeof err.message === 'string' ? err.message : String(err);
-    return /notallowed|user didn't interact|user gesture|autoplay|play\(\) failed/i.test(
+    return /notallowed|not allowed|user didn't interact|user gesture|autoplay|play\(\) failed/i.test(
       msg
     );
   }
@@ -46,10 +99,17 @@
     if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) || /^\/\//.test(trimmed)) {
       return false;
     }
-    if (/\\/.test(trimmed) || /(^|\/)\.\.(\/|$)/.test(trimmed)) {
+    if (
+      /\\/.test(trimmed) ||
+      /(^|\/)\.\.(\/|\?|#|$)/.test(trimmed) ||
+      /%2e|%2f|%5c/i.test(trimmed)
+    ) {
       return false;
     }
     if (/[\u0000-\u001f\u007f]/.test(trimmed)) {
+      return false;
+    }
+    if (!/^(?:\.\/)?audio\/.+/.test(trimmed)) {
       return false;
     }
     return true;
@@ -313,14 +373,18 @@
     var openingPendingId = openingAnnouncementId;
     var skipStandardOnceId = null;
     var gestureListenersAttached = false;
+    var pendingTouchStart = null;
+    var autoStartAttemptedWhileVisible = false;
     var deferredItem = null;
     var playbackToken = 0;
+    var sharedAudio = null;
     var activeAudio = null;
     var activeAudioCleanup = null;
     var audioContext = null;
     var activeWebNodes = [];
     var chimePauseTimer = null;
     var chimeFallbackTimer = null;
+    var webAudioResumeTimer = null;
     var transcriptTimer = null;
     var scheduleTimer = null;
     var watchdogTimer = null;
@@ -415,30 +479,100 @@
       return Boolean(parent && target && (parent === target || (parent.contains && parent.contains(target))));
     }
 
+    function isIgnoredGestureTarget(target) {
+      return Boolean(
+        isInsideNode(toggleBtn, target) ||
+          isInsideNode(stopBtn, target) ||
+          (isMuteTarget && isMuteTarget(target)) ||
+          isInsideNode(playNextBtn, target) ||
+          isInsideNode(playFlightBtn, target)
+      );
+    }
+
     function handleFirstGesture(event) {
       if (state.destroyed || !state.armedForGesture || !state.enabled) {
         disarmFirstGestureUnlock();
         return;
       }
-      var target = event && event.target ? event.target : null;
-      // If the user's first gesture is directly on Mute / Stop / #sound, do NOT play!
-      if (
-        isInsideNode(toggleBtn, target) ||
-        isInsideNode(stopBtn, target) ||
-        (isMuteTarget && isMuteTarget(target))
-      ) {
-        disarmFirstGestureUnlock();
+      if (!event) {
         return;
       }
-      // If clicking Play Next or Flight Call directly, let that button play ONCE cleanly.
-      if (isInsideNode(playNextBtn, target) || isInsideNode(playFlightBtn, target)) {
-        disarmFirstGestureUnlock();
-        state.armedForGesture = false;
+      var type = event.type;
+      var target = event.target || null;
+
+      if (type === 'touchcancel') {
+        pendingTouchStart = null;
         return;
       }
+
+      if (type === 'touchstart') {
+        if (!event.touches || event.touches.length !== 1) {
+          pendingTouchStart = null;
+          return;
+        }
+        var touch = event.touches[0];
+        pendingTouchStart = {
+          x: touch.clientX,
+          y: touch.clientY,
+          target: target
+        };
+        return;
+      }
+
+      if (type === 'touchend') {
+        var touchStart = pendingTouchStart;
+        pendingTouchStart = null;
+        if (!touchStart) {
+          return;
+        }
+        if (event.touches && event.touches.length > 0) {
+          return;
+        }
+        var changed =
+          event.changedTouches && event.changedTouches.length > 0
+            ? event.changedTouches[0]
+            : null;
+        if (
+          !changed ||
+          typeof touchStart.x !== 'number' ||
+          typeof touchStart.y !== 'number' ||
+          typeof changed.clientX !== 'number' ||
+          typeof changed.clientY !== 'number'
+        ) {
+          return;
+        }
+        var dx = changed.clientX - touchStart.x;
+        var dy = changed.clientY - touchStart.y;
+        if (dx * dx + dy * dy >= 144) {
+          return;
+        }
+        if (
+          isIgnoredGestureTarget(target) ||
+          isIgnoredGestureTarget(touchStart.target)
+        ) {
+          return;
+        }
+      } else if (type === 'click') {
+        if (typeof event.button === 'number' && event.button !== 0) {
+          return;
+        }
+        if (isIgnoredGestureTarget(target)) {
+          return;
+        }
+      } else if (type === 'keydown') {
+        if (isIgnoredGestureKey(event)) {
+          return;
+        }
+        if (isIgnoredGestureTarget(target)) {
+          return;
+        }
+      } else {
+        return;
+      }
+
       disarmFirstGestureUnlock();
       state.armedForGesture = false;
-      playNow();
+      playNow({ rearmOnBlock: true });
     }
 
     function armFirstGestureUnlock() {
@@ -446,16 +580,23 @@
         return;
       }
       gestureListenersAttached = true;
-      document.addEventListener('pointerdown', handleFirstGesture, true);
+      document.addEventListener('touchstart', handleFirstGesture, true);
+      document.addEventListener('touchend', handleFirstGesture, true);
+      document.addEventListener('touchcancel', handleFirstGesture, true);
+      document.addEventListener('click', handleFirstGesture, true);
       document.addEventListener('keydown', handleFirstGesture, true);
     }
 
     function disarmFirstGestureUnlock() {
+      pendingTouchStart = null;
       if (!gestureListenersAttached) {
         return;
       }
       gestureListenersAttached = false;
-      document.removeEventListener('pointerdown', handleFirstGesture, true);
+      document.removeEventListener('touchstart', handleFirstGesture, true);
+      document.removeEventListener('touchend', handleFirstGesture, true);
+      document.removeEventListener('touchcancel', handleFirstGesture, true);
+      document.removeEventListener('click', handleFirstGesture, true);
       document.removeEventListener('keydown', handleFirstGesture, true);
     }
 
@@ -541,6 +682,10 @@
       if (chimeFallbackTimer !== null) {
         clearTimeout(chimeFallbackTimer);
         chimeFallbackTimer = null;
+      }
+      if (webAudioResumeTimer !== null) {
+        clearTimeout(webAudioResumeTimer);
+        webAudioResumeTimer = null;
       }
       if (transcriptTimer !== null) {
         clearTimeout(transcriptTimer);
@@ -664,7 +809,7 @@
       if (typeof delayMs !== 'number' || !isFinite(delayMs) || delayMs < 100) {
         delayMs = DEFAULT_MIN_SECONDS * 1000;
       }
-      delayMs = Math.round(delayMs);
+      delayMs = Math.min(Math.round(delayMs), MAX_TIMEOUT_MS);
       state.timerActive = true;
       state.nextDelayMs = delayMs;
       scheduleTimer = setTimeout(function () {
@@ -693,7 +838,15 @@
       }
     }
 
-    function playAudioFile(src, myToken, watchdogMs, onSuccess, onFailure, onAutoplayBlocked) {
+    function playAudioFile(
+      src,
+      myToken,
+      watchdogMs,
+      onSuccess,
+      onFailure,
+      onAutoplayBlocked,
+      onPlayStarted
+    ) {
       if (myToken !== playbackToken || state.destroyed) {
         return;
       }
@@ -702,31 +855,79 @@
         return;
       }
       stopActiveAudioElement();
-      var el;
-      try {
-        el = new Audio();
-      } catch (_err) {
-        onFailure();
-        return;
+      if (!sharedAudio) {
+        try {
+          sharedAudio = new Audio();
+        } catch (_err) {
+          onFailure();
+          return;
+        }
       }
+      var el = sharedAudio;
       el.preload = 'auto';
       activeAudio = el;
       state.audioRequestsAttempted += 1;
 
       var settled = false;
+      var playStartedNotified = false;
+      function notifyStarted() {
+        if (
+          playStartedNotified ||
+          settled ||
+          myToken !== playbackToken ||
+          state.destroyed
+        ) {
+          return;
+        }
+        playStartedNotified = true;
+        if (onPlayStarted) {
+          onPlayStarted();
+        }
+      }
       function cleanup() {
+        settled = true;
         el.removeEventListener('ended', handleEnded);
         el.removeEventListener('error', handleError);
+        el.removeEventListener('loadedmetadata', handleDurationUpdate);
+        el.removeEventListener('playing', handlePlaying);
         if (watchdogTimer !== null) {
           clearTimeout(watchdogTimer);
           watchdogTimer = null;
         }
       }
+      function handleDurationUpdate() {
+        if (
+          settled ||
+          myToken !== playbackToken ||
+          state.destroyed ||
+          !(watchdogMs > 0)
+        ) {
+          return;
+        }
+        if (
+          typeof el.duration === 'number' &&
+          isFinite(el.duration) &&
+          el.duration > 0
+        ) {
+          var extendedMs = Math.max(
+            watchdogMs,
+            Math.round(el.duration * 1000) + 2500
+          );
+          if (watchdogTimer !== null) {
+            clearTimeout(watchdogTimer);
+          }
+          watchdogTimer = setTimeout(handleError, extendedMs);
+        }
+      }
+      function handlePlaying() {
+        handleDurationUpdate();
+        notifyStarted();
+      }
       function handleEnded() {
         if (settled) {
           return;
         }
-        settled = true;
+        notifyStarted();
         cleanup();
         if (activeAudio === el) {
           activeAudio = null;
@@ -741,7 +942,6 @@
         if (settled) {
           return;
         }
-        settled = true;
         cleanup();
         if (activeAudio === el) {
           activeAudio = null;
@@ -765,6 +965,8 @@
       activeAudioCleanup = cleanup;
       el.addEventListener('ended', handleEnded);
       el.addEventListener('error', handleError);
+      el.addEventListener('loadedmetadata', handleDurationUpdate);
+      el.addEventListener('playing', handlePlaying);
       el.src = src;
 
       if (watchdogMs > 0) {
@@ -775,21 +977,35 @@
         var playPromise = el.play();
         if (playPromise && typeof playPromise.then === 'function') {
           playPromise.then(function () {
-            if (myToken !== playbackToken || state.destroyed) {
-              try {
-                el.pause();
-              } catch (_err) {
-                // Ignore pause on stale playback.
+            if (settled || myToken !== playbackToken || state.destroyed) {
+              if (activeAudio !== el) {
+                try {
+                  el.pause();
+                } catch (_err) {
+                  // Ignore pause on stale playback.
+                }
               }
+              return;
             }
+            notifyStarted();
           }, handleError);
+        } else {
+          notifyStarted();
         }
       } catch (err) {
         handleError(err);
       }
     }
 
-    function playSourceList(sources, myToken, watchdogMs, onSuccess, onAllFailed, onAutoplayBlocked) {
+    function playSourceList(
+      sources,
+      myToken,
+      watchdogMs,
+      onSuccess,
+      onAllFailed,
+      onAutoplayBlocked,
+      onPlayStarted
+    ) {
       var ordered = getOrderedPlayableSources(sources);
       if (ordered.length === 0) {
         onAllFailed();
@@ -806,12 +1022,20 @@
         }
         var current = ordered[index];
         index += 1;
-        playAudioFile(current.src, myToken, watchdogMs, onSuccess, tryNext, onAutoplayBlocked);
+        playAudioFile(
+          current.src,
+          myToken,
+          watchdogMs,
+          onSuccess,
+          tryNext,
+          onAutoplayBlocked,
+          onPlayStarted
+        );
       }
       tryNext();
     }
 
-    function playWebAudioChime(myToken, onComplete) {
+    function playWebAudioChime(myToken, isAutoAttempt, onPlayStarted, onComplete) {
       if (myToken !== playbackToken || state.destroyed) {
         return;
       }
@@ -876,12 +1100,12 @@
             gain.connect(audioContext.destination);
             overtoneGain.connect(audioContext.destination);
 
+            activeWebNodes.push(osc, overtone, gain, overtoneGain);
+
             osc.start(startAt);
             overtone.start(startAt);
             osc.stop(startAt + noteDuration + 0.02);
             overtone.stop(startAt + noteDuration + 0.02);
-
-            activeWebNodes.push(osc, overtone, gain, overtoneGain);
           }
 
           var totalMs = Math.round(
@@ -895,6 +1119,9 @@
             }
             onComplete('webaudio');
           }, totalMs);
+          if (onPlayStarted) {
+            onPlayStarted();
+          }
         } catch (_err) {
           stopWebAudioNodes();
           onComplete('unavailable');
@@ -906,7 +1133,27 @@
         return;
       }
 
-      var resumeGuard = setTimeout(function () {
+      var localResumeTimer = null;
+      function clearResumeGuard() {
+        if (localResumeTimer !== null) {
+          clearTimeout(localResumeTimer);
+          if (webAudioResumeTimer === localResumeTimer) {
+            webAudioResumeTimer = null;
+          }
+          localResumeTimer = null;
+        }
+      }
+
+      if (webAudioResumeTimer !== null) {
+        clearTimeout(webAudioResumeTimer);
+        webAudioResumeTimer = null;
+      }
+      var resumeGuardMs = isAutoAttempt ? 150 : 350;
+      localResumeTimer = setTimeout(function () {
+        if (webAudioResumeTimer === localResumeTimer) {
+          webAudioResumeTimer = null;
+        }
+        localResumeTimer = null;
         if (!started && myToken === playbackToken && !state.destroyed) {
           started = true;
           onComplete(
@@ -915,18 +1162,19 @@
               : 'unavailable'
           );
         }
-      }, 120);
+      }, resumeGuardMs);
+      webAudioResumeTimer = localResumeTimer;
 
       try {
         var resumePromise = audioContext.resume();
         if (resumePromise && typeof resumePromise.then === 'function') {
           resumePromise.then(
             function () {
-              clearTimeout(resumeGuard);
+              clearResumeGuard();
               scheduleNotes();
             },
             function (err) {
-              clearTimeout(resumeGuard);
+              clearResumeGuard();
               if (!started && myToken === playbackToken && !state.destroyed) {
                 started = true;
                 onComplete(
@@ -936,16 +1184,22 @@
             }
           );
         } else {
-          clearTimeout(resumeGuard);
+          clearResumeGuard();
           scheduleNotes();
         }
       } catch (err) {
-        clearTimeout(resumeGuard);
+        clearResumeGuard();
         onComplete(isAutoplayBlockedError(err) ? 'blocked' : 'unavailable');
       }
     }
 
-    function playChimeThenVoice(item, myToken, onAutoplayBlocked) {
+    function playChimeThenVoice(
+      item,
+      myToken,
+      isAutoAttempt,
+      onAutoplayBlocked,
+      onPlayStarted
+    ) {
       if (myToken !== playbackToken || state.destroyed) {
         return;
       }
@@ -976,13 +1230,19 @@
           if (myToken !== playbackToken || state.destroyed) {
             return;
           }
-          playVoiceOrTranscript(item, myToken, chimeMode, onAutoplayBlocked);
+          playVoiceOrTranscript(
+            item,
+            myToken,
+            chimeMode,
+            chimeMode === 'unavailable' ? onAutoplayBlocked : null,
+            onPlayStarted
+          );
         }, pauseMs);
       }
 
       var chime = catalog && catalog.chime;
       if (chime && chime.available === true && Array.isArray(chime.sources)) {
-        var chimeWatchdogMs = Math.max(3000, (chime.durationMs || 1200) + 2500);
+        var chimeWatchdogMs = Math.max(5000, (chime.durationMs || 1200) + 2500);
         playSourceList(
           chime.sources,
           myToken,
@@ -991,22 +1251,26 @@
             afterChime('file');
           },
           function () {
-            playWebAudioChime(myToken, afterChime);
+            playWebAudioChime(myToken, isAutoAttempt, onPlayStarted, afterChime);
           },
-          onAutoplayBlocked
+          onAutoplayBlocked,
+          onPlayStarted
         );
         return;
       }
-      playWebAudioChime(myToken, afterChime);
+      playWebAudioChime(myToken, isAutoAttempt, onPlayStarted, afterChime);
     }
 
-    function runTranscriptHold(item, myToken, modeLabel) {
+    function runTranscriptHold(item, myToken, modeLabel, onPlayStarted) {
       if (myToken !== playbackToken || state.destroyed) {
         return;
       }
       state.phase = 'transcript';
       state.audioMode = modeLabel;
       render();
+      if (onPlayStarted) {
+        onPlayStarted();
+      }
       var holdMs = computeTranscriptDurationMs(
         item.transcript,
         transcriptDurationOverride
@@ -1017,7 +1281,13 @@
       }, holdMs);
     }
 
-    function playVoiceOrTranscript(item, myToken, chimeMode, onAutoplayBlocked) {
+    function playVoiceOrTranscript(
+      item,
+      myToken,
+      chimeMode,
+      onAutoplayBlocked,
+      onPlayStarted
+    ) {
       if (myToken !== playbackToken || state.destroyed) {
         return;
       }
@@ -1035,9 +1305,10 @@
               finishPlayback(myToken);
             },
             function () {
-              runTranscriptHold(item, myToken, 'unavailable');
+              runTranscriptHold(item, myToken, 'unavailable', onPlayStarted);
             },
-            onAutoplayBlocked
+            onAutoplayBlocked,
+            onPlayStarted
           );
           return;
         }
@@ -1049,7 +1320,7 @@
           : chimeMode === 'webaudio'
             ? 'webaudio'
             : 'transcript-only';
-      runTranscriptHold(item, myToken, fallbackMode);
+      runTranscriptHold(item, myToken, fallbackMode, onPlayStarted);
     }
 
     function drawFromScheduler() {
@@ -1161,6 +1432,7 @@
       }
       var sOpts = startOpts || {};
       var isAutoAttempt = Boolean(sOpts.autoStartAttempt);
+      var shouldRearmOnBlock = Boolean(sOpts.rearmOnBlock || isAutoAttempt);
       var prevLastPlayedId = state.lastPlayedId;
       var prevLastMatchType = state.lastMatchType;
       var prevPlayCount = state.playCount;
@@ -1179,8 +1451,19 @@
       state.playCount += 1;
       notifySpeech(true);
 
+      var playedConfirmed = false;
+      function confirmAnnouncementPlayed() {
+        if (playedConfirmed || myToken !== playbackToken || state.destroyed) {
+          return;
+        }
+        playedConfirmed = true;
+        notifyAnnouncementPlayed(item);
+      }
+
       var onAutoplayBlocked = null;
-      if (isAutoAttempt) {
+      var onPlayStarted = null;
+      if (shouldRearmOnBlock) {
+        onPlayStarted = confirmAnnouncementPlayed;
         onAutoplayBlocked = function () {
           if (myToken !== playbackToken || state.destroyed) {
             return;
@@ -1193,6 +1476,8 @@
           if (usedOpeningId) {
             openingPendingId = usedOpeningId;
             skipStandardOnceId = null;
+          } else {
+            deferredItem = item;
           }
           state.audioMode = 'idle';
           notifySpeech(false);
@@ -1204,13 +1489,16 @@
           notifyEnabled();
         };
       } else {
-        notifyAnnouncementPlayed(item);
+        confirmAnnouncementPlayed();
       }
 
-      playChimeThenVoice(item, myToken, onAutoplayBlocked);
-      if (isAutoAttempt && myToken === playbackToken && !state.armedForGesture) {
-        notifyAnnouncementPlayed(item);
-      }
+      playChimeThenVoice(
+        item,
+        myToken,
+        isAutoAttempt,
+        onAutoplayBlocked,
+        onPlayStarted
+      );
       return item;
     }
 
@@ -1229,6 +1517,7 @@
       }
       return startItem(item, 'scheduled', {
         autoStartAttempt: Boolean(pOpts.autoStartAttempt),
+        rearmOnBlock: Boolean(pOpts.rearmOnBlock || pOpts.autoStartAttempt),
         usedOpeningId:
           hadOpeningId && item && item.id === hadOpeningId ? hadOpeningId : null
       });
@@ -1246,6 +1535,7 @@
         render();
         return getState();
       }
+      autoStartAttemptedWhileVisible = true;
       playNow({ autoStartAttempt: true });
       return getState();
     }
@@ -1336,9 +1626,32 @@
         notifySpeech(false);
         render();
       } else if (state.enabled && state.armedForGesture) {
-        armFirstGestureUnlock();
-        render();
+        if (!autoStartAttemptedWhileVisible) {
+          autoStartAttemptedWhileVisible = true;
+          playNow({ autoStartAttempt: true });
+        } else {
+          armFirstGestureUnlock();
+          render();
+        }
       } else if (state.enabled && !state.speaking) {
+        armScheduleTimer();
+      }
+    }
+
+    function handlePageShow(event) {
+      if (state.destroyed || !event || !event.persisted) {
+        return;
+      }
+      if (!state.enabled || document.hidden) {
+        return;
+      }
+      clearScheduleTimer();
+      cancelActivePlayback();
+      notifySpeech(false);
+      if (state.armedForGesture) {
+        autoStartAttemptedWhileVisible = true;
+        playNow({ autoStartAttempt: true });
+      } else if (!state.speaking) {
         armScheduleTimer();
       }
     }
@@ -1384,6 +1697,27 @@
       cancelActivePlayback();
       notifySpeech(false);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (
+        typeof window !== 'undefined' &&
+        typeof window.removeEventListener === 'function'
+      ) {
+        window.removeEventListener('pageshow', handlePageShow);
+      }
+      if (sharedAudio) {
+        var audioToRelease = sharedAudio;
+        sharedAudio = null;
+        try {
+          audioToRelease.pause();
+        } catch (_err) {
+          // Ignore pause error during destroy.
+        }
+        try {
+          audioToRelease.removeAttribute('src');
+          audioToRelease.load();
+        } catch (_err) {
+          // Ignore media reset error during destroy.
+        }
+      }
       if (audioContext && audioContext.state !== 'closed') {
         try {
           audioContext.close();
@@ -1413,6 +1747,12 @@
       stop();
     });
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.addEventListener === 'function'
+    ) {
+      window.addEventListener('pageshow', handlePageShow);
+    }
 
     render();
 

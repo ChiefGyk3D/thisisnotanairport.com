@@ -316,6 +316,8 @@ def build_harness_site(
     write_chime_wav: bool = True,
     write_voice_wavs: set[str] | None = None,
     transcript_duration_ms: int = 350,
+    auto_start: bool = False,
+    opening_id: str | None = None,
 ) -> Path:
     site = tmp_path / "site"
     site.mkdir(parents=True, exist_ok=True)
@@ -359,9 +361,12 @@ def build_harness_site(
 <script src="harness.js"></script>
 </html>
 """
+    auto_start_js = "true" if auto_start else "false"
+    opening_id_js = json.dumps(opening_id)
     harness_js = f"""(function () {{
   'use strict';
   window.__paEvents = [];
+  window.__paPlayedIds = [];
   window.__selectedFlightId = 'stfu-69-fuck-off';
   var soundBtn = document.getElementById('sound');
   soundBtn.addEventListener('click', function () {{
@@ -370,7 +375,17 @@ def build_harness_site(
   }});
   window.__pa = window.IDGAFPA.mount(document.getElementById('pa-mount'), {{
     catalog: window.IDGAFAnnouncements,
+    autoStart: {auto_start_js},
+    openingAnnouncementId: {opening_id_js},
     transcriptDurationMs: {transcript_duration_ms},
+    isMuteTarget: function (target) {{
+      return Boolean(
+        soundBtn && target && (target === soundBtn || soundBtn.contains(target))
+      );
+    }},
+    onAnnouncementPlayed: function (item) {{
+      window.__paPlayedIds.push(item ? item.id : null);
+    }},
     onSpeechStateChange: function (speaking, item) {{
       window.__paEvents.push({{
         speaking: speaking,
@@ -1102,6 +1117,1339 @@ def test_file_protocol_direct_use(browser, tmp_path: Path):
     assert page.evaluate("window.__pa.getState().speaking") is False
     assert page_errors == []
     page.close()
+
+
+def test_single_audio_element_reuse_across_chime_voice_and_next_clip(
+    browser, tmp_path: Path
+):
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome", "pa-02-final-boarding"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome", "pa-02-final-boarding"},
+        transcript_duration_ms=300,
+    )
+    with StrictCspServer(site) as server:
+        page = browser.new_page()
+        page_errors: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              var NativeAudio = window.Audio;
+              window.__audioTracker = { created: 0, srcs: [] };
+              window.Audio = function () {
+                var el = new NativeAudio();
+                window.__audioTracker.created += 1;
+                var origPlay = el.play.bind(el);
+                el.play = function () {
+                  window.__audioTracker.srcs.push(el.getAttribute('src') || el.src);
+                  return origPlay();
+                };
+                return el;
+              };
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+
+        # Lazy instantiation: zero HTMLAudioElement created while silent.
+        assert page.evaluate("window.__audioTracker.created") == 0
+
+        # Play first clip (chime -> 250ms pause -> voice), wait until finished.
+        page.evaluate(
+            """() => {
+              window.__pa.enable({ immediate: false });
+              window.__pa.playNow({ announcementId: 'pa-01-welcome' });
+            }"""
+        )
+        page.wait_for_function(
+            "() => window.__pa.getState().speaking === false && "
+            "window.__pa.getState().timerActive === true",
+            timeout=5000,
+        )
+
+        # Play second clip (chime -> 250ms pause -> voice), wait until finished.
+        page.evaluate(
+            "() => window.__pa.playNow({ announcementId: 'pa-02-final-boarding' })"
+        )
+        page.wait_for_function(
+            "() => window.__pa.getState().playCount === 2 && "
+            "window.__pa.getState().speaking === false",
+            timeout=5000,
+        )
+
+        tracker = page.evaluate("window.__audioTracker")
+        assert tracker["created"] == 1, (
+            f"Expected single reused Audio element: {tracker}"
+        )
+        assert len(tracker["srcs"]) == 4
+        assert any("chime.wav" in s for s in tracker["srcs"])
+        assert any("pa-01-welcome.wav" in s for s in tracker["srcs"])
+        assert any("pa-02-final-boarding.wav" in s for s in tracker["srcs"])
+        assert page_errors == []
+        page.close()
+
+
+def test_blocked_autostart_defers_on_announcement_played_until_unlock(
+    browser, tmp_path: Path
+):
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        transcript_duration_ms=300,
+    )
+    with StrictCspServer(site) as server:
+        page = browser.new_page()
+        page_errors: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              window.__allowPlay = false;
+              var origPlay = HTMLMediaElement.prototype.play;
+              HTMLMediaElement.prototype.play = function () {
+                if (!window.__allowPlay) {
+                  return Promise.reject(
+                    new DOMException(
+                      'The request is not allowed by the user agent',
+                      'NotAllowedError'
+                    )
+                  );
+                }
+                return origPlay.apply(this, arguments);
+              };
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+
+        # Blocked autoStartAttempt must call onAnnouncementPlayed 0 times.
+        assert page.evaluate("window.__paPlayedIds") == []
+        assert page.evaluate("window.__pa.getState().playCount") == 0
+
+        # Allow playback and unlock with a click: onAnnouncementPlayed fires exactly once
+        # across the full chime -> pause -> voice lifecycle.
+        page.evaluate("() => { window.__allowPlay = true; }")
+        page.click("h2")
+        page.wait_for_function(
+            "() => window.__paPlayedIds.length === 1 && "
+            "window.__pa.getState().speaking === false",
+            timeout=5000,
+        )
+        assert page.evaluate("window.__paPlayedIds") == ["pa-01-welcome"]
+        assert page.evaluate("window.__pa.getState().currentId") == "pa-01-welcome"
+        assert page.evaluate("window.__pa.getState().playCount") == 1
+        assert page_errors == []
+        page.close()
+
+
+def test_non_activation_keys_do_not_disarm_and_enter_unlocks(browser, tmp_path: Path):
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        transcript_duration_ms=300,
+    )
+    with StrictCspServer(site) as server:
+        page = browser.new_page()
+        page_errors: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              window.__allowPlay = false;
+              var origPlay = HTMLMediaElement.prototype.play;
+              HTMLMediaElement.prototype.play = function () {
+                if (!window.__allowPlay) {
+                  return Promise.reject(
+                    new DOMException('Autoplay blocked', 'NotAllowedError')
+                  );
+                }
+                return origPlay.apply(this, arguments);
+              };
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+
+        # Non-activation keys must NOT disarm or fall into Standby.
+        for key in ("Tab", "Shift", "Escape", "Alt", "ArrowDown"):
+            page.keyboard.press(key)
+            page.wait_for_timeout(30)
+            st = page.evaluate("window.__pa.getState()")
+            assert st["armedForGesture"] is True, f"Key {key} disarmed PA Ready"
+            assert st["playCount"] == 0, f"Key {key} incremented playCount"
+            assert page.locator("[data-pa-status]").text_content() == "PA Ready"
+
+        # Now focus non-button body/heading and press Enter to unlock pa-01-welcome.
+        page.evaluate(
+            "() => { document.activeElement && document.activeElement.blur(); window.__allowPlay = true; }"
+        )
+        page.keyboard.press("Enter")
+        page.wait_for_function(
+            "() => window.__pa.getState().playCount === 1", timeout=4000
+        )
+        st = page.evaluate("window.__pa.getState()")
+        assert st["currentId"] == "pa-01-welcome"
+        assert st["armedForGesture"] is False
+        assert page_errors == []
+        page.close()
+
+
+def test_pointerdown_blocked_then_click_allowed_unlocks_without_standby(
+    browser, tmp_path: Path
+):
+    """Stray or blocked pointerdown never disarms PA Ready; click unlocks cleanly (file + WebAudio)."""
+    # Case 1: File chime available.
+    site_file = build_harness_site(
+        tmp_path / "file_chime",
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        transcript_duration_ms=300,
+    )
+    with StrictCspServer(site_file) as server:
+        page = browser.new_page()
+        page_errors: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              window.__clickSeen = false;
+              window.addEventListener('click', function () {
+                window.__clickSeen = true;
+              }, true);
+              var origPlay = HTMLMediaElement.prototype.play;
+              HTMLMediaElement.prototype.play = function () {
+                if (!window.__clickSeen) {
+                  return Promise.reject(
+                    new DOMException(
+                      'The request is not allowed by the user agent',
+                      'NotAllowedError'
+                    )
+                  );
+                }
+                return origPlay.apply(this, arguments);
+              };
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+        attempts_before_pd = page.evaluate(
+            "window.__pa.getState().audioRequestsAttempted"
+        )
+
+        # Stray pointerdown (without click) must not disarm PA Ready or issue an audio probe.
+        page.evaluate(
+            """() => {
+              var h2 = document.querySelector('h2');
+              h2.dispatchEvent(new PointerEvent('pointerdown', {
+                bubbles: true,
+                cancelable: true,
+                button: 0,
+                pointerType: 'mouse'
+              }));
+            }"""
+        )
+        page.wait_for_timeout(80)
+        after_pd = page.evaluate("window.__pa.getState()")
+        assert after_pd["armedForGesture"] is True
+        assert after_pd["playCount"] == 0
+        assert after_pd["audioMode"] == "idle"
+        assert after_pd["audioRequestsAttempted"] == attempts_before_pd
+        assert page.locator("[data-pa-status]").text_content() == "PA Ready"
+        assert page.evaluate("window.__paPlayedIds") == []
+
+        # Following click unlocks and plays pa-01-welcome cleanly.
+        page.click("h2")
+        page.wait_for_function(
+            "() => window.__pa.getState().playCount === 1 && "
+            "window.__paPlayedIds.length === 1",
+            timeout=4000,
+        )
+        after_click = page.evaluate("window.__pa.getState()")
+        assert after_click["currentId"] == "pa-01-welcome"
+        assert after_click["armedForGesture"] is False
+        assert after_click["audioMode"] != "transcript-only"
+        assert page_errors == []
+        page.close()
+
+    # Case 2: WebAudio chime fallback (chime_available=False) with suspended AudioContext until click.
+    site_web = build_harness_site(
+        tmp_path / "webaudio_chime",
+        ready_ids={"pa-01-welcome"},
+        chime_available=False,
+        write_chime_wav=False,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        transcript_duration_ms=250,
+    )
+    with StrictCspServer(site_web) as server:
+        page = browser.new_page()
+        page_errors = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              window.__clickSeen = false;
+              window.__resumeCalls = 0;
+              window.addEventListener('click', function () {
+                window.__clickSeen = true;
+              }, true);
+              function MockAudioContext() {
+                this.state = 'suspended';
+                this.currentTime = 0;
+                this.destination = {};
+              }
+              MockAudioContext.prototype.resume = function () {
+                window.__resumeCalls += 1;
+                var self = this;
+                if (!window.__clickSeen) {
+                  return Promise.reject(
+                    new DOMException('AudioContext resume blocked', 'NotAllowedError')
+                  );
+                }
+                self.state = 'running';
+                return Promise.resolve();
+              };
+              MockAudioContext.prototype.createOscillator = function () {
+                return {
+                  type: 'sine',
+                  frequency: { setValueAtTime: function () {} },
+                  connect: function () {},
+                  start: function () {},
+                  stop: function () {},
+                  disconnect: function () {}
+                };
+              };
+              MockAudioContext.prototype.createGain = function () {
+                return {
+                  gain: {
+                    setValueAtTime: function () {},
+                    exponentialRampToValueAtTime: function () {}
+                  },
+                  connect: function () {},
+                  disconnect: function () {}
+                };
+              };
+              MockAudioContext.prototype.close = function () {
+                this.state = 'closed';
+                return Promise.resolve();
+              };
+              window.AudioContext = MockAudioContext;
+              window.webkitAudioContext = MockAudioContext;
+              var origPlay = HTMLMediaElement.prototype.play;
+              HTMLMediaElement.prototype.play = function () {
+                if (!window.__clickSeen) {
+                  return Promise.reject(
+                    new DOMException('Autoplay blocked', 'NotAllowedError')
+                  );
+                }
+                return origPlay.apply(this, arguments);
+              };
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+        resumes_before_pd = page.evaluate("window.__resumeCalls")
+
+        # Stray pointerdown does not disarm PA Ready or call AudioContext.resume().
+        page.evaluate(
+            """() => {
+              document.querySelector('h2').dispatchEvent(
+                new PointerEvent('pointerdown', {
+                  bubbles: true,
+                  cancelable: true,
+                  button: 0,
+                  pointerType: 'mouse'
+                })
+              );
+            }"""
+        )
+        page.wait_for_timeout(80)
+        assert page.evaluate("window.__pa.getState().armedForGesture") is True
+        assert page.evaluate("window.__resumeCalls") == resumes_before_pd
+
+        # Real click resumes WebAudio chime and unlocks pa-01-welcome cleanly.
+        page.click("h2")
+        page.wait_for_function(
+            "() => window.__pa.getState().playCount === 1 && "
+            "window.__paPlayedIds.length === 1 && "
+            "window.__pa.getState().speaking === false",
+            timeout=5000,
+        )
+        st_web = page.evaluate("window.__pa.getState()")
+        assert st_web["currentId"] == "pa-01-welcome"
+        assert st_web["armedForGesture"] is False
+        assert page.evaluate("window.__paPlayedIds") == ["pa-01-welcome"]
+        assert page_errors == []
+        page.close()
+
+
+def test_touch_scroll_does_not_disarm_and_clean_tap_unlocks(browser, tmp_path: Path):
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        transcript_duration_ms=300,
+    )
+    with StrictCspServer(site) as server:
+        context = browser.new_context(has_touch=True)
+        page = context.new_page()
+        page_errors: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              window.__allowPlay = false;
+              var origPlay = HTMLMediaElement.prototype.play;
+              HTMLMediaElement.prototype.play = function () {
+                if (!window.__allowPlay) {
+                  return Promise.reject(
+                    new DOMException('Autoplay blocked', 'NotAllowedError')
+                  );
+                }
+                return origPlay.apply(this, arguments);
+              };
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+
+        # Touch pointerdown + scroll (> 12px delta) must NOT disarm or fire play.
+        page.evaluate(
+            """() => {
+              window.__allowPlay = true;
+              var h2 = document.querySelector('h2');
+              h2.dispatchEvent(new PointerEvent('pointerdown', {
+                bubbles: true,
+                pointerType: 'touch',
+                button: 0
+              }));
+              var ts = new Event('touchstart', { bubbles: true });
+              Object.defineProperty(ts, 'touches', { value: [{ clientX: 100, clientY: 200 }] });
+              h2.dispatchEvent(ts);
+              var te = new Event('touchend', { bubbles: true });
+              Object.defineProperty(te, 'touches', { value: [] });
+              Object.defineProperty(te, 'changedTouches', { value: [{ clientX: 100, clientY: 230 }] });
+              h2.dispatchEvent(te);
+            }"""
+        )
+        page.wait_for_timeout(80)
+        after_scroll = page.evaluate("window.__pa.getState()")
+        assert after_scroll["armedForGesture"] is True
+        assert after_scroll["playCount"] == 0
+        assert page.locator("[data-pa-status]").text_content() == "PA Ready"
+
+        # Clean touch tap (< 12px delta) followed by mobile synthetic click unlocks once
+        # with zero double-trigger.
+        page.evaluate(
+            """() => {
+              var h2 = document.querySelector('h2');
+              var ts = new Event('touchstart', { bubbles: true });
+              Object.defineProperty(ts, 'touches', { value: [{ clientX: 100, clientY: 200 }] });
+              h2.dispatchEvent(ts);
+              var te = new Event('touchend', { bubbles: true });
+              Object.defineProperty(te, 'touches', { value: [] });
+              Object.defineProperty(te, 'changedTouches', { value: [{ clientX: 103, clientY: 204 }] });
+              h2.dispatchEvent(te);
+              h2.dispatchEvent(new MouseEvent('click', {
+                bubbles: true,
+                cancelable: true,
+                button: 0
+              }));
+            }"""
+        )
+        page.wait_for_function(
+            "() => window.__pa.getState().playCount === 1 && "
+            "window.__pa.getState().speaking === false",
+            timeout=5000,
+        )
+        after_tap = page.evaluate("window.__pa.getState()")
+        assert after_tap["currentId"] == "pa-01-welcome"
+        assert after_tap["armedForGesture"] is False
+        assert after_tap["playCount"] == 1
+        assert page.evaluate("window.__paPlayedIds") == ["pa-01-welcome"]
+        assert page_errors == []
+        context.close()
+
+
+def test_drag_off_and_tab_on_controls_keep_pa_ready_armed(browser, tmp_path: Path):
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        transcript_duration_ms=300,
+    )
+    with StrictCspServer(site) as server:
+        page = browser.new_page()
+        page_errors: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              window.__allowPlay = false;
+              var origPlay = HTMLMediaElement.prototype.play;
+              HTMLMediaElement.prototype.play = function () {
+                if (!window.__allowPlay) {
+                  return Promise.reject(
+                    new DOMException('Autoplay blocked', 'NotAllowedError')
+                  );
+                }
+                return origPlay.apply(this, arguments);
+              };
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+
+        # Drag-off (pointerdown without click) and Tab on #sound and Play Next must keep PA Ready armed.
+        for selector in ("#sound", '[data-pa-action="play-next"]'):
+            page.evaluate(
+                """(sel) => {
+                  var el = document.querySelector(sel);
+                  el.focus();
+                  el.dispatchEvent(new PointerEvent('pointerdown', {
+                    bubbles: true,
+                    button: 0,
+                    pointerType: 'mouse'
+                  }));
+                }""",
+                selector,
+            )
+            page.keyboard.press("Tab")
+            page.wait_for_timeout(40)
+            st = page.evaluate("window.__pa.getState()")
+            assert st["armedForGesture"] is True, f"Control {selector} wedged PA Ready"
+            assert st["playCount"] == 0
+            assert page.locator("[data-pa-status]").text_content() == "PA Ready"
+
+        # Subsequent normal click on heading unlocks cleanly.
+        page.evaluate("() => { window.__allowPlay = true; }")
+        page.click("h2")
+        page.wait_for_function(
+            "() => window.__pa.getState().playCount === 1", timeout=4000
+        )
+        assert page.evaluate("window.__pa.getState().currentId") == "pa-01-welcome"
+        assert page.evaluate("window.__pa.getState().armedForGesture") is False
+        assert page_errors == []
+        page.close()
+
+
+def test_background_tab_reveal_and_pageshow_recovery(browser, tmp_path: Path):
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        transcript_duration_ms=300,
+    )
+    with StrictCspServer(site) as server:
+        # Case A: Background-tab load -> reveal when autoplay is allowed plays immediately.
+        page_ok = browser.new_page()
+        errors_ok: list[str] = []
+        page_ok.on("pageerror", lambda err: errors_ok.append(str(err)))
+        page_ok.add_init_script(
+            """
+            window.__mockHidden = true;
+            Object.defineProperty(document, 'hidden', {
+              configurable: true,
+              get: function () { return window.__mockHidden; }
+            });
+            """
+        )
+        page_ok.goto(f"{server.url}/index.html", wait_until="networkidle")
+        st_hidden = page_ok.evaluate("window.__pa.getState()")
+        assert st_hidden["enabled"] is True
+        assert st_hidden["armedForGesture"] is True
+        assert st_hidden["playCount"] == 0
+        assert page_ok.locator("[data-pa-status]").text_content() == "Paused"
+
+        page_ok.evaluate(
+            """() => {
+              window.__mockHidden = false;
+              document.dispatchEvent(new Event('visibilitychange'));
+            }"""
+        )
+        page_ok.wait_for_function(
+            "() => window.__pa.getState().playCount === 1", timeout=4000
+        )
+        st_revealed = page_ok.evaluate("window.__pa.getState()")
+        assert st_revealed["currentId"] == "pa-01-welcome"
+        assert st_revealed["armedForGesture"] is False
+        assert errors_ok == []
+        page_ok.close()
+
+        # Case B: Background-tab load -> reveal when autoplay is blocked stays PA Ready;
+        # pageshow (persisted: true) retries auto-start and plays once allowed.
+        page_blk = browser.new_page()
+        errors_blk: list[str] = []
+        page_blk.on("pageerror", lambda err: errors_blk.append(str(err)))
+        page_blk.add_init_script(
+            """
+            window.__mockHidden = true;
+            window.__allowPlay = false;
+            Object.defineProperty(document, 'hidden', {
+              configurable: true,
+              get: function () { return window.__mockHidden; }
+            });
+            var origPlay = HTMLMediaElement.prototype.play;
+            HTMLMediaElement.prototype.play = function () {
+              if (!window.__allowPlay) {
+                return Promise.reject(
+                  new DOMException('Autoplay blocked', 'NotAllowedError')
+                );
+              }
+              return origPlay.apply(this, arguments);
+            };
+            """
+        )
+        page_blk.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page_blk.evaluate(
+            """() => {
+              window.__mockHidden = false;
+              document.dispatchEvent(new Event('visibilitychange'));
+            }"""
+        )
+        page_blk.wait_for_timeout(120)
+        st_blocked = page_blk.evaluate("window.__pa.getState()")
+        assert st_blocked["enabled"] is True
+        assert st_blocked["armedForGesture"] is True
+        assert st_blocked["playCount"] == 0
+        assert page_blk.locator("[data-pa-status]").text_content() == "PA Ready"
+
+        # Simulate bfcache pageshow restore (persisted: true) once autoplay is allowed.
+        page_blk.evaluate(
+            """() => {
+              window.__allowPlay = true;
+              window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+            }"""
+        )
+        page_blk.wait_for_function(
+            "() => window.__pa.getState().playCount === 1", timeout=4000
+        )
+        st_restored = page_blk.evaluate("window.__pa.getState()")
+        assert st_restored["currentId"] == "pa-01-welcome"
+        assert st_restored["armedForGesture"] is False
+
+        # Second pageshow (persisted: true) while active cancels stale playback and re-arms schedule timer.
+        page_blk.evaluate(
+            """() => {
+              window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+            }"""
+        )
+        st_rearmed = page_blk.evaluate("window.__pa.getState()")
+        assert st_rearmed["speaking"] is False
+        assert st_rearmed["timerActive"] is True
+        assert 45000 <= st_rearmed["nextDelayMs"] <= 90000
+        assert errors_blk == []
+        page_blk.close()
+
+
+def test_chime_success_with_voice_not_allowed_degrades_without_rollback_or_double_fire(
+    browser, tmp_path: Path
+):
+    """Chime success + voice NotAllowedError degrades to transcript hold without rollback or double-fire."""
+    # Case 1: File chime succeeds, voice rejects with NotAllowedError.
+    site_file = build_harness_site(
+        tmp_path / "file_chime_voice_blocked",
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        transcript_duration_ms=250,
+    )
+    with StrictCspServer(site_file) as server:
+        page = browser.new_page()
+        page_errors: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              window.__allowChime = false;
+              var origPlay = HTMLMediaElement.prototype.play;
+              HTMLMediaElement.prototype.play = function () {
+                var src = this.getAttribute('src') || this.src || '';
+                if (!window.__allowChime || src.indexOf('pa-01-welcome') !== -1) {
+                  return Promise.reject(
+                    new DOMException(
+                      'The request is not allowed by the user agent',
+                      'NotAllowedError'
+                    )
+                  );
+                }
+                return origPlay.apply(this, arguments);
+              };
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+
+        page.evaluate("() => { window.__allowChime = true; }")
+        page.click("h2")
+        page.wait_for_function(
+            "() => window.__pa.getState().speaking === false && "
+            "window.__pa.getState().timerActive === true",
+            timeout=5000,
+        )
+        st = page.evaluate("window.__pa.getState()")
+        assert st["armedForGesture"] is False
+        assert st["currentId"] == "pa-01-welcome"
+        assert st["playCount"] == 1
+        assert st["audioMode"] == "unavailable"
+        assert page.evaluate("window.__paPlayedIds") == ["pa-01-welcome"]
+        assert page_errors == []
+        page.close()
+
+    # Case 2: WebAudio chime succeeds, voice rejects with NotAllowedError.
+    site_web = build_harness_site(
+        tmp_path / "webaudio_chime_voice_blocked",
+        ready_ids={"pa-01-welcome"},
+        chime_available=False,
+        write_chime_wav=False,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        transcript_duration_ms=250,
+    )
+    with StrictCspServer(site_web) as server:
+        page = browser.new_page()
+        page_errors = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              window.__allowWebAudio = false;
+              function MockAudioContext() {
+                this.state = 'suspended';
+                this.currentTime = 0;
+                this.destination = {};
+              }
+              MockAudioContext.prototype.resume = function () {
+                if (!window.__allowWebAudio) {
+                  return Promise.reject(
+                    new DOMException('AudioContext blocked', 'NotAllowedError')
+                  );
+                }
+                this.state = 'running';
+                return Promise.resolve();
+              };
+              MockAudioContext.prototype.createOscillator = function () {
+                return {
+                  type: 'sine',
+                  frequency: { setValueAtTime: function () {} },
+                  connect: function () {},
+                  start: function () {},
+                  stop: function () {},
+                  disconnect: function () {}
+                };
+              };
+              MockAudioContext.prototype.createGain = function () {
+                return {
+                  gain: {
+                    setValueAtTime: function () {},
+                    exponentialRampToValueAtTime: function () {}
+                  },
+                  connect: function () {},
+                  disconnect: function () {}
+                };
+              };
+              MockAudioContext.prototype.close = function () {
+                this.state = 'closed';
+                return Promise.resolve();
+              };
+              window.AudioContext = MockAudioContext;
+              window.webkitAudioContext = MockAudioContext;
+              HTMLMediaElement.prototype.play = function () {
+                return Promise.reject(
+                  new DOMException('Voice blocked', 'NotAllowedError')
+                );
+              };
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+
+        page.evaluate("() => { window.__allowWebAudio = true; }")
+        page.click("h2")
+        page.wait_for_function(
+            "() => window.__pa.getState().speaking === false && "
+            "window.__pa.getState().timerActive === true",
+            timeout=5000,
+        )
+        st_web = page.evaluate("window.__pa.getState()")
+        assert st_web["armedForGesture"] is False
+        assert st_web["currentId"] == "pa-01-welcome"
+        assert st_web["playCount"] == 1
+        assert st_web["audioMode"] == "unavailable"
+        assert page.evaluate("window.__paPlayedIds") == ["pa-01-welcome"]
+        assert page_errors == []
+        page.close()
+
+
+def test_repeated_tab_switches_and_window_focus_do_not_spam_or_flicker(
+    browser, tmp_path: Path
+):
+    """Repeated hidden -> visible switches and window focus after initial visible probe do not spam or flicker."""
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        transcript_duration_ms=250,
+    )
+    with StrictCspServer(site) as server:
+        page = browser.new_page()
+        page_errors: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              window.__mockHidden = false;
+              Object.defineProperty(document, 'hidden', {
+                configurable: true,
+                get: function () { return window.__mockHidden; }
+              });
+              Object.defineProperty(navigator, 'userActivation', {
+                configurable: true,
+                get: function () { return { hasBeenActive: true, isActive: false }; }
+              });
+              HTMLMediaElement.prototype.play = function () {
+                return Promise.reject(
+                  new DOMException('Autoplay blocked', 'NotAllowedError')
+                );
+              };
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+
+        baseline = page.evaluate(
+            """() => {
+              window.__statusHistory = [];
+              var statusNode = document.querySelector('[data-pa-status]');
+              window.__statusObserver = new MutationObserver(function () {
+                window.__statusHistory.push(statusNode.textContent);
+              });
+              window.__statusObserver.observe(statusNode, {
+                childList: true,
+                characterData: true,
+                subtree: true
+              });
+              return {
+                attempts: window.__pa.getState().audioRequestsAttempted,
+                eventsLen: window.__paEvents.length
+              };
+            }"""
+        )
+
+        # Fire window focus events and 3 hidden -> visible cycles.
+        page.evaluate(
+            """() => {
+              window.dispatchEvent(new Event('focus'));
+              for (var i = 0; i < 3; i += 1) {
+                window.__mockHidden = true;
+                document.dispatchEvent(new Event('visibilitychange'));
+                window.__mockHidden = false;
+                document.dispatchEvent(new Event('visibilitychange'));
+                window.dispatchEvent(new Event('focus'));
+              }
+            }"""
+        )
+        page.wait_for_timeout(120)
+
+        after = page.evaluate(
+            """() => {
+              window.__statusObserver.disconnect();
+              return {
+                state: window.__pa.getState(),
+                eventsLen: window.__paEvents.length,
+                statusText: document.querySelector('[data-pa-status]').textContent,
+                statusHistory: window.__statusHistory
+              };
+            }"""
+        )
+        assert after["state"]["audioRequestsAttempted"] == baseline["attempts"]
+        assert after["state"]["armedForGesture"] is True
+        assert after["state"]["playCount"] == 0
+        assert after["eventsLen"] == baseline["eventsLen"]
+        assert after["statusText"] == "PA Ready"
+        assert "Chime" not in after["statusHistory"]
+        assert "On Air" not in after["statusHistory"]
+        assert page_errors == []
+        page.close()
+
+
+def test_destroy_while_armed_or_mid_playback_cleans_listeners_timers_and_audio(
+    browser, tmp_path: Path
+):
+    """destroy() while armed or mid-playback removes listeners, clears timers, and releases sharedAudio."""
+    # Case 1: destroy() while armed for gesture.
+    site_armed = build_harness_site(
+        tmp_path / "destroy_armed",
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=True,
+        opening_id="pa-01-welcome",
+        transcript_duration_ms=250,
+    )
+    with StrictCspServer(site_armed) as server:
+        page = browser.new_page()
+        page_errors: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              window.__allowPlay = false;
+              var origPlay = HTMLMediaElement.prototype.play;
+              HTMLMediaElement.prototype.play = function () {
+                if (!window.__allowPlay) {
+                  return Promise.reject(
+                    new DOMException('Autoplay blocked', 'NotAllowedError')
+                  );
+                }
+                return origPlay.apply(this, arguments);
+              };
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page.wait_for_function("() => window.__pa.getState().armedForGesture === true")
+        attempts_before = page.evaluate("window.__pa.getState().audioRequestsAttempted")
+
+        page.evaluate("() => { window.__pa.destroy(); }")
+        st_destroyed = page.evaluate("window.__pa.getState()")
+        assert st_destroyed["destroyed"] is True
+        assert st_destroyed["enabled"] is False
+        assert st_destroyed["armedForGesture"] is False
+        assert page.locator("#pa-mount").evaluate("el => el.childNodes.length") == 0
+
+        # Subsequent gestures, visibilitychange, and pageshow must be complete no-ops.
+        page.evaluate(
+            """() => {
+              window.__allowPlay = true;
+              var h2 = document.querySelector('h2');
+              h2.click();
+              document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+              document.dispatchEvent(new Event('visibilitychange'));
+              window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+            }"""
+        )
+        page.wait_for_timeout(120)
+        st_after = page.evaluate("window.__pa.getState()")
+        assert st_after["audioRequestsAttempted"] == attempts_before
+        assert st_after["playCount"] == 0
+        assert page.evaluate("window.__paPlayedIds") == []
+        assert page_errors == []
+        page.close()
+
+    # Case 2: destroy() mid-playback releases sharedAudio and cancels pending timers.
+    site_playing = build_harness_site(
+        tmp_path / "destroy_playing",
+        ready_ids={"pa-01-welcome"},
+        write_chime_wav=True,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=False,
+        transcript_duration_ms=300,
+    )
+    with StrictCspServer(site_playing) as server:
+        page = browser.new_page()
+        page_errors = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              var NativeAudio = window.Audio;
+              window.__audioCleanup = { paused: 0, removedSrc: 0, loaded: 0 };
+              window.Audio = function () {
+                var el = new NativeAudio();
+                var origPause = el.pause.bind(el);
+                var origRemoveAttr = el.removeAttribute.bind(el);
+                var origLoad = el.load.bind(el);
+                el.pause = function () {
+                  window.__audioCleanup.paused += 1;
+                  return origPause();
+                };
+                el.removeAttribute = function (name) {
+                  if (name === 'src') {
+                    window.__audioCleanup.removedSrc += 1;
+                  }
+                  return origRemoveAttr(name);
+                };
+                el.load = function () {
+                  window.__audioCleanup.loaded += 1;
+                  return origLoad();
+                };
+                return el;
+              };
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        page.evaluate(
+            """() => {
+              window.__pa.enable({ immediate: false });
+              window.__pa.playNow({ announcementId: 'pa-01-welcome' });
+            }"""
+        )
+        page.wait_for_function("() => window.__pa.getState().speaking === true")
+
+        events_before = page.evaluate(
+            """() => {
+              window.__pa.destroy();
+              return window.__paEvents.length;
+            }"""
+        )
+        cleanup_info = page.evaluate("window.__audioCleanup")
+        assert cleanup_info["paused"] >= 1
+        assert cleanup_info["removedSrc"] >= 1
+        assert cleanup_info["loaded"] >= 1
+
+        # Wait past chime + pause + voice durations to verify no stray timer fires.
+        page.wait_for_timeout(450)
+        st_done = page.evaluate("window.__pa.getState()")
+        assert st_done["destroyed"] is True
+        assert st_done["speaking"] is False
+        assert st_done["timerActive"] is False
+        assert page.evaluate("window.__paEvents.length") == events_before
+        assert page_errors == []
+        page.close()
+
+    # Case 3: destroy() mid-WebAudio resume clears webAudioResumeTimer and closes AudioContext.
+    site_web_destroy = build_harness_site(
+        tmp_path / "destroy_webaudio_resume",
+        ready_ids={"pa-01-welcome"},
+        chime_available=False,
+        write_chime_wav=False,
+        write_voice_wavs={"pa-01-welcome"},
+        auto_start=False,
+        transcript_duration_ms=200,
+    )
+    with StrictCspServer(site_web_destroy) as server:
+        page = browser.new_page()
+        page_errors = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              window.__webAudioClosed = false;
+              function HangingAudioContext() {
+                this.state = 'suspended';
+                this.currentTime = 0;
+                this.destination = {};
+              }
+              HangingAudioContext.prototype.resume = function () {
+                return new Promise(function () {});
+              };
+              HangingAudioContext.prototype.close = function () {
+                this.state = 'closed';
+                window.__webAudioClosed = true;
+                return Promise.resolve();
+              };
+              window.AudioContext = HangingAudioContext;
+              window.webkitAudioContext = HangingAudioContext;
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        events_before = page.evaluate(
+            """() => {
+              window.__pa.playNow({ announcementId: 'pa-01-welcome' });
+              window.__pa.destroy();
+              return window.__paEvents.length;
+            }"""
+        )
+        assert page.evaluate("window.__webAudioClosed") is True
+        # Wait past 350ms webAudioResumeTimer guard to confirm it was cleared cleanly.
+        page.wait_for_timeout(450)
+        st_web_done = page.evaluate("window.__pa.getState()")
+        assert st_web_done["destroyed"] is True
+        assert st_web_done["speaking"] is False
+        assert st_web_done["timerActive"] is False
+        assert page.evaluate("window.__paEvents.length") == events_before
+        assert page_errors == []
+        page.close()
+
+
+def test_unsafe_audio_sources_rejected_with_zero_http_requests(browser, tmp_path: Path):
+    """isSafeLocalSrc rejects traversal, percent-encoded, root, and external sources with zero requests."""
+    site = build_harness_site(
+        tmp_path,
+        ready_ids={"pa-01-welcome"},
+        chime_available=False,
+        write_chime_wav=False,
+        write_voice_wavs={"pa-01-welcome"},
+        transcript_duration_ms=120,
+    )
+    with StrictCspServer(site) as server:
+        page = browser.new_page()
+        page_errors: list[str] = []
+        external_requests: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.on(
+            "request",
+            lambda req: (
+                external_requests.append(req.url) if "evil.example" in req.url else None
+            ),
+        )
+        page.add_init_script(
+            """
+            window.AudioContext = undefined;
+            window.webkitAudioContext = undefined;
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+        requests_before = len(server.requests)
+
+        result = page.evaluate(
+            """() => {
+              var unsafeSrcs = [
+                'audio/%2e%2e/index.html',
+                'audio/%2f..%2findex.html',
+                '/index.html',
+                'https://evil.example/a.mp3',
+                '//evil.example/a.mp3',
+                '../secret.wav'
+              ];
+              var host = document.createElement('div');
+              document.body.appendChild(host);
+              var item = {
+                id: 'pa-unsafe-test',
+                number: 99,
+                pool: 'standard',
+                weight: 1,
+                topic: 'unsafe_test',
+                title: 'Unsafe Source Test',
+                flightCode: null,
+                flightId: null,
+                scheduleId: null,
+                gate: null,
+                transcript: 'Testing unsafe source rejection.',
+                audioReady: true,
+                sources: unsafeSrcs.map(function (src) {
+                  return { type: 'audio/mpeg', src: src };
+                })
+              };
+              var catalog = {
+                playback: window.IDGAFAnnouncements.playback,
+                chime: {
+                  available: true,
+                  postPauseMs: 10,
+                  sources: unsafeSrcs.map(function (src) {
+                    return { type: 'audio/mpeg', src: src };
+                  })
+                },
+                items: [item],
+                byId: function (id) {
+                  return id === item.id ? item : null;
+                }
+              };
+              var inst = window.IDGAFPA.mount(host, {
+                catalog: catalog,
+                transcriptDurationMs: 120
+              });
+              inst.playNow({ announcementId: item.id });
+              var st = inst.getState();
+              inst.destroy();
+              host.remove();
+              return st;
+            }"""
+        )
+        page.wait_for_timeout(150)
+
+        assert result["audioRequestsAttempted"] == 0
+        assert result["audioMode"] == "unavailable"
+        assert external_requests == []
+        assert server.requests[requests_before:] == []
+        assert page_errors == []
+        page.close()
+
+
+def test_webaudio_schedule_notes_stops_osc_when_overtone_start_throws(
+    browser, tmp_path: Path
+):
+    """scheduleNotes() stops and disconnects osc if overtone.start() throws."""
+    site = build_harness_site(
+        tmp_path,
+        ready_ids=set(),
+        chime_available=False,
+        write_chime_wav=False,
+        transcript_duration_ms=150,
+    )
+    with StrictCspServer(site) as server:
+        page = browser.new_page()
+        page_errors: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.add_init_script(
+            """
+            (function () {
+              window.__oscRecords = [];
+              window.__gainRecords = [];
+              function FaultyAudioContext() {
+                this.state = 'running';
+                this.currentTime = 1;
+                this.destination = {};
+              }
+              FaultyAudioContext.prototype.createOscillator = function () {
+                var idx = window.__oscRecords.length;
+                var rec = {
+                  index: idx,
+                  started: 0,
+                  stopped: 0,
+                  disconnected: 0
+                };
+                window.__oscRecords.push(rec);
+                return {
+                  type: 'sine',
+                  frequency: { setValueAtTime: function () {} },
+                  connect: function () {},
+                  start: function () {
+                    rec.started += 1;
+                    if (idx === 1) {
+                      throw new Error('simulated overtone.start failure');
+                    }
+                  },
+                  stop: function () {
+                    rec.stopped += 1;
+                  },
+                  disconnect: function () {
+                    rec.disconnected += 1;
+                  }
+                };
+              };
+              FaultyAudioContext.prototype.createGain = function () {
+                var rec = { disconnected: 0 };
+                window.__gainRecords.push(rec);
+                return {
+                  gain: {
+                    setValueAtTime: function () {},
+                    exponentialRampToValueAtTime: function () {}
+                  },
+                  connect: function () {},
+                  disconnect: function () {
+                    rec.disconnected += 1;
+                  }
+                };
+              };
+              FaultyAudioContext.prototype.close = function () {
+                this.state = 'closed';
+                return Promise.resolve();
+              };
+              window.AudioContext = FaultyAudioContext;
+              window.webkitAudioContext = FaultyAudioContext;
+            })();
+            """
+        )
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+
+        page.evaluate(
+            "() => { window.__pa.playNow({ announcementId: 'pa-01-welcome' }); }"
+        )
+        page.wait_for_function(
+            "() => window.__pa.getState().speaking === false", timeout=4000
+        )
+
+        osc_records = page.evaluate("window.__oscRecords")
+        gain_records = page.evaluate("window.__gainRecords")
+        assert len(osc_records) == 2
+        assert osc_records[0]["started"] == 1
+        assert osc_records[0]["stopped"] >= 1
+        assert osc_records[0]["disconnected"] >= 1
+        assert osc_records[1]["started"] == 1
+        assert osc_records[1]["disconnected"] >= 1
+        assert len(gain_records) == 2
+        assert all(rec["disconnected"] >= 1 for rec in gain_records)
+        assert page.evaluate("window.__pa.getState().audioMode") == "unavailable"
+        assert page_errors == []
+        page.close()
+
+
+def test_arm_schedule_timer_clamps_delay_to_max_32bit_timeout(browser, tmp_path: Path):
+    """armScheduleTimer() clamps nextDelayMs above 2147483647 to 2147483647."""
+    site = build_harness_site(tmp_path, transcript_duration_ms=120)
+    with StrictCspServer(site) as server:
+        page = browser.new_page()
+        page_errors: list[str] = []
+        page.on("pageerror", lambda err: page_errors.append(str(err)))
+        page.goto(f"{server.url}/index.html", wait_until="networkidle")
+
+        result = page.evaluate(
+            """() => {
+              var recordedDelays = [];
+              var origSetTimeout = window.setTimeout;
+              window.setTimeout = function (fn, delay) {
+                recordedDelays.push(delay);
+                return origSetTimeout.apply(window, arguments);
+              };
+              var host = document.createElement('div');
+              document.body.appendChild(host);
+              var baseItems = window.IDGAFAnnouncements.items;
+              var catalog = {
+                playback: window.IDGAFAnnouncements.playback,
+                chime: { available: false, postPauseMs: 10, sources: [] },
+                items: baseItems,
+                byId: window.IDGAFAnnouncements.byId,
+                createScheduler: function () {
+                  return {
+                    next: function () { return baseItems[0]; },
+                    nextDelayMs: function () { return 2147483648 + 50000; },
+                    reset: function () {}
+                  };
+                }
+              };
+              var inst = window.IDGAFPA.mount(host, {
+                catalog: catalog,
+                transcriptDurationMs: 120
+              });
+              inst.enable({ immediate: false });
+              var st = inst.getState();
+              inst.destroy();
+              host.remove();
+              window.setTimeout = origSetTimeout;
+              return {
+                state: st,
+                recordedDelays: recordedDelays
+              };
+            }"""
+        )
+
+        assert result["state"]["timerActive"] is True
+        assert result["state"]["nextDelayMs"] == 2147483647
+        assert result["recordedDelays"] == [2147483647]
+        assert page_errors == []
+        page.close()
 
 
 def test_static_hygiene_zero_em_dashes_no_innerhtml_no_inline_styles():
