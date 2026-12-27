@@ -102,7 +102,8 @@
 .nav-shell a.nav-btn:focus-visible,
 .nav-stage .nav-back-btn:focus-visible,
 .nav-stage .nav-action-btn:focus-visible,
-.nav-about-actions a.nav-home-cta:focus-visible {
+.nav-about-actions a.nav-home-cta:focus-visible,
+.nav-about-inline-link:focus-visible {
   outline: 3px solid #ffffff;
   outline-offset: 3px;
 }
@@ -512,11 +513,12 @@
   min-width: 0;
   padding: 0;
   border: none;
-  border-radius: 0;
+  border-radius: 2px;
   background: transparent;
   color: #fbb03b;
   font: inherit;
   text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .nav-about-inline-link:hover {

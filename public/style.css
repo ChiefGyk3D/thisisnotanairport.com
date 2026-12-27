@@ -3,7 +3,7 @@
 :root{--gold:#fbb03b;color:#f8f6f1;background:#0f0f0f;font:16px Arial,sans-serif}
 body{margin:0;background:radial-gradient(ellipse at 68% 0,#30251955,transparent 55%),repeating-linear-gradient(120deg,#ffffff02 0 1px,transparent 1px 5px);min-height:100vh}
 main{width:min(94%,1140px);margin:auto;container-type:inline-size;padding-bottom:24px}
-header{position:relative;display:flex;align-items:center;height:19cqw;overflow:hidden;padding-left:1cqw;background:url(sky.svg) right bottom/49% auto no-repeat}
+header{position:relative;display:flex;align-items:center;height:auto;min-height:19cqw;overflow:hidden;padding:6px 27% 6px 1cqw;background:url(sky.svg) right bottom/49% auto no-repeat}
 header div{z-index:1}
 header img{height:110%;position:absolute;right:7%;top:4%;filter:drop-shadow(0 2px 14px #0008)}
 small,.labels,.controls,.clock{font:bold 13px monospace;letter-spacing:1.6px}
@@ -51,7 +51,7 @@ dialog p{margin:18px 0}
 #close{position:absolute;right:9px;top:9px}
 dialog a,#print{font:bold 15px Arial;padding:0 12px;text-decoration:none}
 @media(max-width:760px){
-header{height:30cqw;background-size:37%}
+header{min-height:30cqw;padding-right:26%;background-size:37%}
 header img{right:0;height:88%;top:17%}
 small{font-size:2.25cqw;letter-spacing:1px}
 h1{font-size:8cqw}

@@ -26,6 +26,75 @@ MOBILE_VIEWPORTS = [
     pytest.param(375, 667, id="mobile-375x667"),
 ]
 
+HEADER_FIT_VIEWPORTS: tuple[tuple[int, int], ...] = (
+    (320, 568),
+    (375, 667),
+    (390, 844),
+    (760, 800),
+    (768, 1024),
+    (1024, 768),
+    (1280, 720),
+    (1366, 768),
+    (1920, 840),
+    (1920, 920),
+    (1920, 1080),
+    (2560, 1300),
+    (2560, 1440),
+)
+
+HEADER_CLIP_CHECK_JS = """async () => {
+  await document.fonts.ready;
+  const header = document.querySelector('header');
+  if (!header) return { missing: ['header'] };
+  const hr = header.getBoundingClientRect();
+  const selectors = [
+    ['div', 'header > div'],
+    ['small', 'header small'],
+    ['b', 'header small b'],
+    ['h1', 'header h1'],
+    ['p', 'header p'],
+  ];
+  const children = {};
+  const missing = [];
+  for (const [name, sel] of selectors) {
+    const el = document.querySelector(sel);
+    if (!el) {
+      missing.push(sel);
+      continue;
+    }
+    const r = el.getBoundingClientRect();
+    children[name] = {
+      top: r.top,
+      bottom: r.bottom,
+      left: r.left,
+      right: r.right,
+      topGap: r.top - hr.top,
+      bottomGap: hr.bottom - r.bottom,
+    };
+  }
+  const imgEl = document.querySelector('header img');
+  let img = null;
+  if (!imgEl) {
+    missing.push('header img');
+  } else {
+    const ir = imgEl.getBoundingClientRect();
+    img = {
+      left: ir.left,
+      right: ir.right,
+      top: ir.top,
+      bottom: ir.bottom,
+    };
+  }
+  return {
+    missing,
+    headerTop: hr.top,
+    headerBottom: hr.bottom,
+    headerHeight: hr.height,
+    children,
+    img,
+  };
+}"""
+
 LONG_PA_TRANSCRIPT = (
     "Attention all passengers departing on Flight STFU 69 to Fuck Off at Gate F69. "
     "Please finish paragraph eight of your dramatic unfollow announcement before boarding "
@@ -305,3 +374,109 @@ def test_file_protocol_viewport_fit_zero_errors() -> None:
         assert not errors, errors
         assert not console_errors, console_errors
         browser.close()
+
+
+def _assert_header_children_unclipped(
+    page, *, engine: str, page_name: str, width: int, height: int
+) -> None:
+    metrics = page.evaluate(HEADER_CLIP_CHECK_JS)
+    assert not metrics["missing"], (
+        f"Missing header elements in {engine} {page_name} at {width}x{height}: "
+        f"{metrics['missing']}"
+    )
+    for name, box in metrics["children"].items():
+        assert box["top"] >= metrics["headerTop"] + 2, (
+            f"Header {name} top clipped in {engine} {page_name} at {width}x{height}: "
+            f"topGap={box['topGap']:.2f}px (headerHeight={metrics['headerHeight']:.1f}px)"
+        )
+        assert box["bottom"] <= metrics["headerBottom"] - 2, (
+            f"Header {name} bottom clipped in {engine} {page_name} at {width}x{height}: "
+            f"bottomGap={box['bottomGap']:.2f}px (headerHeight={metrics['headerHeight']:.1f}px)"
+        )
+    div_box = metrics["children"]["div"]
+    img_box = metrics["img"]
+    assert div_box["right"] <= img_box["left"] + 0.5, (
+        f"Header text container overlaps mascot in {engine} {page_name} at {width}x{height}: "
+        f"div.right={div_box['right']:.2f}px > img.left={img_box['left']:.2f}px"
+    )
+
+
+def test_header_no_vertical_clipping_chromium() -> None:
+    headers = parse_public_headers()
+    with _LocalCSPServer(PUBLIC_DIR, headers) as server, sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True, args=["--mute-audio"])
+        try:
+            for page_name in ("index.html", "about.html", "404.html"):
+                page = browser.new_page()
+                errors: list[str] = []
+                console_errors: list[str] = []
+                page.on("pageerror", lambda err, buf=errors: buf.append(str(err)))
+                page.on(
+                    "console",
+                    lambda msg, buf=console_errors: (
+                        buf.append(msg.text) if msg.type == "error" else None
+                    ),
+                )
+                page.goto(f"{server.base_url}/{page_name}", wait_until="networkidle")
+                for width, height in HEADER_FIT_VIEWPORTS:
+                    page.set_viewport_size({"width": width, "height": height})
+                    _assert_header_children_unclipped(
+                        page,
+                        engine="chromium",
+                        page_name=page_name,
+                        width=width,
+                        height=height,
+                    )
+                assert not errors, errors
+                assert not console_errors, console_errors
+                page.close()
+        finally:
+            browser.close()
+
+
+def test_header_no_vertical_clipping_and_desktop_fit_firefox() -> None:
+    headers = parse_public_headers()
+    with _LocalCSPServer(PUBLIC_DIR, headers) as server, sync_playwright() as pw:
+        if not Path(pw.firefox.executable_path).is_file():
+            pytest.skip("Playwright Firefox browser not installed")
+        browser = pw.firefox.launch(headless=True)
+
+        try:
+            for page_name in ("index.html", "about.html", "404.html"):
+                page = browser.new_page()
+                errors: list[str] = []
+                console_errors: list[str] = []
+                page.on("pageerror", lambda err, buf=errors: buf.append(str(err)))
+                page.on(
+                    "console",
+                    lambda msg, buf=console_errors: (
+                        buf.append(msg.text) if msg.type == "error" else None
+                    ),
+                )
+                page.goto(f"{server.base_url}/{page_name}", wait_until="networkidle")
+                for width, height in HEADER_FIT_VIEWPORTS:
+                    page.set_viewport_size({"width": width, "height": height})
+                    _assert_header_children_unclipped(
+                        page,
+                        engine="firefox",
+                        page_name=page_name,
+                        width=width,
+                        height=height,
+                    )
+                    if page_name == "index.html" and (width, height) in (
+                        (1920, 920),
+                        (1920, 1080),
+                        (2560, 1300),
+                        (2560, 1440),
+                    ):
+                        assert page.evaluate(
+                            "document.documentElement.scrollHeight <= window.innerHeight"
+                        ), f"Firefox vertical overflow at {width}x{height}"
+                        assert page.evaluate(
+                            "document.documentElement.scrollWidth <= window.innerWidth"
+                        ), f"Firefox horizontal overflow at {width}x{height}"
+                assert not errors, errors
+                assert not console_errors, console_errors
+                page.close()
+        finally:
+            browser.close()

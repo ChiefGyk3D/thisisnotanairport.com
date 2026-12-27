@@ -298,9 +298,21 @@ def test_static_hygiene_csp_and_no_em_dashes() -> None:
     assert not re.search(r"\son[a-z]+\s*=", about_html, flags=re.IGNORECASE), (
         "No inline event handlers"
     )
-    assert "http://" not in about_html and "https://" not in about_html, (
-        "No external links/assets on load"
+    assert "http://" not in about_html.lower(), "No insecure http:// URLs in about.html"
+    https_urls = re.findall(r"https://[^\s\"'<>]+", about_html, flags=re.IGNORECASE)
+    assert https_urls == ["https://github.com/ChiefGyk3D/thisisnotanairport.com"], (
+        f"Unexpected external https:// URLs in about.html: {https_urls}"
     )
+    assert not re.search(
+        r"""\b(?:src|href|srcset|data|poster)\s*=\s*["']?\s*//""",
+        about_html,
+        flags=re.IGNORECASE,
+    ), "No protocol-relative URLs in about.html"
+    assert not re.search(
+        r"<(?:img|script|iframe|link|audio|video|source|object|embed|track)\b[^>]*https?://",
+        about_html,
+        flags=re.IGNORECASE,
+    ), "about.html must not load external assets on page load"
     assert 'href="index.html"' in about_html, (
         "about.html must link cleanly back to relative index.html"
     )
@@ -868,6 +880,39 @@ def test_about_page_http_csp_and_file_protocol() -> None:
         assert "ZERO TRACKING POLICY" in main_text.upper()
         assert "Apache License, Version 2.0" in main_text
         assert "prefers-reduced-motion: reduce" in main_text
+
+        # Verify GitHub source code link in Code, Font, and Brand Terms section.
+        source_item = page.locator(
+            'section[aria-labelledby="about-license-title"] .nav-about-list li'
+        ).first
+        assert "Site source code:" in source_item.inner_text()
+        github_link = source_item.locator("a.nav-about-inline-link")
+        assert github_link.count() == 1
+        assert (
+            github_link.get_attribute("href")
+            == "https://github.com/ChiefGyk3D/thisisnotanairport.com"
+        )
+        assert github_link.get_attribute("target") == "_blank"
+        assert github_link.get_attribute("rel") == "noopener noreferrer"
+        github_style = github_link.evaluate(
+            """el => {
+              const cs = getComputedStyle(el);
+              return {
+                display: cs.display,
+                backgroundColor: cs.backgroundColor,
+                borderTopStyle: cs.borderTopStyle,
+                textDecorationLine: cs.textDecorationLine,
+                height: el.getBoundingClientRect().height,
+              };
+            }"""
+        )
+        assert github_style["display"] == "inline"
+        assert github_style["backgroundColor"] == "rgba(0, 0, 0, 0)"
+        assert github_style["borderTopStyle"] == "none"
+        assert "underline" in github_style["textDecorationLine"]
+        assert github_style["height"] < 36, (
+            f"Expected inline link height <36px, got {github_style['height']}"
+        )
 
         # Home link navigates cleanly back to index.html and renders the 258-tile board.
         page.click(".nav-home-cta")
