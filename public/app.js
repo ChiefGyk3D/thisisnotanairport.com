@@ -1148,7 +1148,7 @@
         'tsa',
         'lostfound',
         'complaints',
-        'ads',
+        'sponsors',
         'rewards',
         'about'
       ],

@@ -91,16 +91,16 @@
       href: null,
     },
     {
-      id: 'ads',
-      code: 'ADS',
+      id: 'sponsors',
+      code: 'SPN',
       label: 'Sponsors',
       title: 'Parody Sponsors',
-      description: 'Fictional terminal wall advertisements with zero tracking.',
+      description: 'Fictional terminal wall posters with zero tracking.',
       kind: 'module',
       issue: 24,
-      script: 'ads.js',
-      style: 'ads.css',
-      globalName: 'IDGAFAds',
+      script: 'sponsors.js',
+      style: 'sponsors.css',
+      globalName: 'IDGAFSponsors',
       href: null,
     },
     {
@@ -150,6 +150,9 @@
   );
 
   var SECTIONS_BY_ID = Object.create(null);
+  var SECTION_ALIASES = Object.freeze({
+    ads: 'sponsors',
+  });
   var ALLOWED_ASSETS = Object.create(null);
   var ALLOWED_LINKS = Object.create(null);
 
@@ -316,6 +319,9 @@
       return null;
     }
     var lowered = trimmed.toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(SECTION_ALIASES, lowered)) {
+      lowered = SECTION_ALIASES[lowered];
+    }
     if (!SECTIONS_BY_ID[lowered]) {
       return null;
     }
